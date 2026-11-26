@@ -475,7 +475,7 @@ const AppContent: Component = () => {
             fallback={
               <ChatView
                 continueInWorktree
-                onForkMessage={session.status() === "idle" ? handleForkMessage : undefined}
+                onForkMessage={handleForkMessage}
                 promptBoxId="sidebar:fallback"
                 emptyState={emptyState}
               />
@@ -485,7 +485,7 @@ const AppContent: Component = () => {
               <ChatView
                 onSelectSession={handleSelectSession}
                 onShowHistory={() => setCurrentView("history")}
-                onForkMessage={session.status() === "idle" ? handleForkMessage : undefined}
+                onForkMessage={handleForkMessage}
                 continueInWorktree
                 promptBoxId="sidebar:new-task"
                 emptyState={emptyState}
