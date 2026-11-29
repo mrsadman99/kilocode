@@ -158,11 +158,7 @@ export const ModelLimitsDialog: Component = () => {
   }
 
   return (
-    <Dialog
-      title={language.t("limits.title")}
-      description={modelLabel()}
-      class="model-limits-dialog"
-    >
+    <Dialog title={language.t("limits.title")} description={modelLabel()} class="model-limits-dialog">
       <div class="provider-usage-list">
         <div class="model-limits-refresh">
           <Button
