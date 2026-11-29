@@ -27,6 +27,8 @@ export interface ResolveEnv {
   defaults?: Record<string, string>
   fallback: ModelSelection | null
   getModeModel: (agentName: string) => ModelSelection | null
+  /** Per-project last-used model for this mode, remembered across sessions. */
+  getModeMemory?: (agentName: string) => ModelSelection | null
   getGlobalModel: () => ModelSelection | null
 }
 
@@ -44,6 +46,7 @@ function resolveModel(
     defaults: env.defaults,
     session,
     mode: env.getModeModel(agentName),
+    modeMemory: env.getModeMemory?.(agentName) ?? null,
     global: env.getGlobalModel(),
     recent: recents,
     fallback: env.fallback,

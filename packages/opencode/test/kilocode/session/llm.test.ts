@@ -31,8 +31,15 @@ describe("kilocode.session.llm.timeout", () => {
     expect(result).toEqual({ timeout: { chunkMs: 30_000 } })
   })
 
-  test("omits the timeout when it is not configured", () => {
-    expect(KiloLLM.timeout({ options: {} })).toEqual({})
+  test("applies the conservative backstop when nothing is configured", () => {
+    expect(KiloLLM.timeout({ options: {} })).toEqual({ timeout: { chunkMs: 300_000 } })
+    expect(KiloLLM.timeout({ options: {}, fallback: {} })).toEqual({ timeout: { chunkMs: 300_000 } })
+  })
+
+  test("a non-positive chunkTimeout disables the guard", () => {
+    expect(KiloLLM.timeout({ options: { chunkTimeout: 0 } })).toEqual({})
+    expect(KiloLLM.timeout({ options: { chunkTimeout: -1 } })).toEqual({})
+    expect(KiloLLM.timeout({ options: {}, fallback: { chunkTimeout: 0 } })).toEqual({})
   })
 })
 

@@ -172,6 +172,15 @@ describe("per-scope per-agent model selection", () => {
     expect(getAgentModel(emptyStore(), env(), "code")).toEqual(KILO_AUTO)
   })
 
+  it("getSelected uses the remembered mode model between mode config and global", () => {
+    const store = emptyStore()
+    const remembered = env({ getModeMemory: () => claude, getGlobalModel: () => gpt })
+    expect(getSelected(store, remembered, "new-session", "code")).toEqual(claude)
+
+    const configured = env({ getModeModel: () => first, getModeMemory: () => claude })
+    expect(getSelected(store, configured, "new-session", "code")).toEqual(first)
+  })
+
   it("getSessionModel resolves for the session's selected agent", () => {
     let store = emptyStore()
     store = { ...store, ...applyModel(store, "plan", gpt, "session-a") }

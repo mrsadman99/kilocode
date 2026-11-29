@@ -54,6 +54,25 @@ describe("resolveModelSelection", () => {
     expect(result).toEqual(gpt)
   })
 
+  it("returns the remembered mode model over the global model when no mode config is set", () => {
+    const result = resolveModelSelection({ ...base(), modeMemory: claude, global: first })
+    expect(result).toEqual(claude)
+  })
+
+  it("prefers the mode config over the remembered mode model", () => {
+    const result = resolveModelSelection({ ...base(), mode: gpt, modeMemory: claude, global: first })
+    expect(result).toEqual(gpt)
+  })
+
+  it("falls through an invalid remembered model to the global model", () => {
+    const result = resolveModelSelection({
+      ...base(),
+      modeMemory: { providerID: "unknown", modelID: "m" },
+      global: gpt,
+    })
+    expect(result).toEqual(gpt)
+  })
+
   it("returns the global model when no session or mode is set", () => {
     const result = resolveModelSelection({ ...base(), global: gpt })
     expect(result).toEqual(gpt)

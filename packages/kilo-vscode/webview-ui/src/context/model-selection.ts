@@ -9,6 +9,8 @@ export function resolveModelSelection(input: {
   defaults?: Record<string, string>
   session?: ModelSelection | null
   mode?: ModelSelection | null
+  /** Per-project last-used model for this mode, remembered across sessions. */
+  modeMemory?: ModelSelection | null
   global?: ModelSelection | null
   recent?: ModelSelection[]
   fallback?: ModelSelection | null
@@ -18,7 +20,8 @@ export function resolveModelSelection(input: {
     if (!selection || (pending && selection.providerID === "kilo")) return null
     return isModelValid(input.providers, input.connected, selection) ? selection : null
   }
-  const preference = validate(input.session) ?? validate(input.mode) ?? validate(input.global)
+  const preference =
+    validate(input.session) ?? validate(input.mode) ?? validate(input.modeMemory) ?? validate(input.global)
   if (preference) return preference
   if (pending) return null
   if (input.organizationId) {

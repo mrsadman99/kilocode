@@ -211,6 +211,20 @@ export function validateModelSelections(raw: unknown): Record<string, { provider
   return result
 }
 
+/** Validate and sanitize the per-project, per-mode model memory from untrusted sources. */
+export function validateModeMemory(
+  raw: unknown,
+): Record<string, Record<string, { providerID: string; modelID: string }>> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {}
+  const result: Record<string, Record<string, { providerID: string; modelID: string }>> = {}
+  for (const [directory, modes] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof directory !== "string" || directory.length === 0) continue
+    const sanitized = validateModelSelections(modes)
+    if (Object.keys(sanitized).length > 0) result[directory] = sanitized
+  }
+  return result
+}
+
 export function computeDefaultSelection(
   cachedConfig: { config?: { model?: string } } | null,
   vscodePID: string,

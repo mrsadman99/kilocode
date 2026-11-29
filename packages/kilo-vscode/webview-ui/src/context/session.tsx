@@ -95,6 +95,7 @@ import { handleWakeupMessage, wakeups } from "./session-wakeup"
 import { state as todoState } from "./todo-revert"
 import { preserveVariant, sessionVariantKeys, transferVariants, variantKey } from "./session-variant-store"
 import { createSessionVariants } from "./session-variants"
+import { createModeMemory } from "./session-mode-memory"
 import { KILO_AUTO, KILO_PROVIDER_ID, parseModelString } from "../../../src/shared/provider-model"
 import { type ReviewMessageData } from "../../../src/shared/review-comments"
 import { REVERT_ERROR_CODE } from "../../../src/shared/revert-error"
@@ -424,7 +425,7 @@ export const SessionProvider: ParentComponent = (props) => {
       ),
   })
   const agentNames = createMemo(() => new Set(agents().map((agent) => agent.name)))
-
+  const modeMemory = createModeMemory(() => server.workspaceDirectory(), vscode.postMessage, vscode.onMessage)
   const { pendingCloudPrune, prune: pruneCloudOrphans } = createCloudPrune((m) => setStore("parts", produce(m)), stash)
 
   /** Per-mode model from config (e.g. config.agent.code.model). */
@@ -436,7 +437,6 @@ export const SessionProvider: ParentComponent = (props) => {
   function getGlobalModel(): ModelSelection | null {
     return parseModelString(config().model)
   }
-
   function environment() {
     return {
       providers: provider.providers(),
@@ -445,6 +445,7 @@ export const SessionProvider: ParentComponent = (props) => {
       organizationId: provider.organizationId(),
       defaults: provider.defaults(),
       getModeModel,
+      getModeMemory: modeMemory.get,
       getGlobalModel,
       fallback: KILO_AUTO,
     }
@@ -573,6 +574,7 @@ export const SessionProvider: ParentComponent = (props) => {
       const value = store.variantSelections[variantKey(model, agent, id)] ?? variantForAgent(agent, model)
       const list = Object.keys(provider.findModel(model)?.variants ?? {})
       rememberEffort(agent, model, value === "" ? "" : (preserveVariant(value, list) ?? ""))
+      modeMemory.remember(agent, model)
     })
   }
 

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test"
-import { validateModelSelections, validateRecents, validateFavorites } from "../../src/provider-actions"
+import {
+  validateModelSelections,
+  validateModeMemory,
+  validateRecents,
+  validateFavorites,
+} from "../../src/provider-actions"
 
 describe("validateModelSelections", () => {
   it("returns empty object for null", () => {
@@ -71,5 +76,29 @@ describe("validateModelSelections", () => {
 
   it("returns empty object for empty input object", () => {
     expect(validateModelSelections({})).toEqual({})
+  })
+})
+
+describe("validateModeMemory", () => {
+  it("returns empty object for non-object input", () => {
+    expect(validateModeMemory(null)).toEqual({})
+    expect(validateModeMemory([])).toEqual({})
+    expect(validateModeMemory("x")).toEqual({})
+  })
+
+  it("sanitizes per-directory, per-agent selections", () => {
+    const input = {
+      "/proj": { ask: { providerID: "openai", modelID: "gpt-4.1", extra: true } },
+      "/other": { code: { providerID: "anthropic", modelID: "claude-sonnet-4" }, broken: { modelID: "x" } },
+    }
+    expect(validateModeMemory(input)).toEqual({
+      "/proj": { ask: { providerID: "openai", modelID: "gpt-4.1" } },
+      "/other": { code: { providerID: "anthropic", modelID: "claude-sonnet-4" } },
+    })
+  })
+
+  it("drops directories with no valid selections", () => {
+    const input = { "/proj": { broken: { modelID: "x" } }, "": { ask: { providerID: "openai", modelID: "gpt-4.1" } } }
+    expect(validateModeMemory(input)).toEqual({})
   })
 })

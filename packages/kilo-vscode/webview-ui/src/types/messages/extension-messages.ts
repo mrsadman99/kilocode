@@ -1210,6 +1210,12 @@ export interface RecentsLoadedMessage {
   recents: ModelSelection[]
 }
 
+/** Per-project, per-mode last-used model selections loaded from extension globalState (extension → webview). */
+export interface ModeMemoryLoadedMessage {
+  type: "modeMemoryLoaded"
+  memory: Record<string, Record<string, ModelSelection>>
+}
+
 export interface ReviewModelLoadedMessage {
   type: "reviewModelLoaded"
   model: ModelSelection | null
@@ -2030,6 +2036,7 @@ export type ExtensionMessage =
   | AnacondaDesktopExtensionMessage
   | CustomProviderModelsFetchedMessage
   | RecentsLoadedMessage
+  | ModeMemoryLoadedMessage
   | ReviewModelLoadedMessage
   | ModelSelectorExpandedLoadedMessage
   | FavoritesLoadedMessage

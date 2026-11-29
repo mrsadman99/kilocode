@@ -8,6 +8,11 @@ import { KiloSessionOverflow } from "./overflow"
 
 const SAFETY = 2048
 const MIN_OUTPUT = 1024
+// Backstop for a stream that sends data then goes silent without a finish chunk:
+// connection/first-byte guards already passed, so without a mid-stream bound the
+// turn stays busy forever. Healthy streaming resets the per-chunk timer; explicit
+// chunkTimeout wins, non-positive disables.
+const DEFAULT_CHUNK_MS = 300_000
 const CLAUDE = new Set([
   "@kilocode/kilo-gateway",
   "@ai-sdk/anthropic",
@@ -29,13 +34,14 @@ export namespace KiloLLM {
     fallback?: Record<string, unknown>
     log?: Pick<Logger, "debug">
   }): { timeout?: { chunkMs: number } } {
-    const value =
+    const configured =
       typeof input.options["chunkTimeout"] === "number"
         ? input.options["chunkTimeout"]
         : typeof input.fallback?.["chunkTimeout"] === "number"
           ? input.fallback["chunkTimeout"]
           : undefined
-    if (!value) return {}
+    const value = configured === undefined ? DEFAULT_CHUNK_MS : configured
+    if (!(value > 0)) return {}
     input.log?.debug("chunk idle timeout configured", { chunkTimeout: value })
     return { timeout: { chunkMs: value } }
   }
