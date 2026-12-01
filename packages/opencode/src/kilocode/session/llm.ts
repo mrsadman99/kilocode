@@ -1,9 +1,10 @@
-import type { ModelMessage } from "ai"
+import type { LanguageModelMiddleware, ModelMessage } from "ai"
 import * as Stream from "effect/Stream"
 import type { LLMEvent } from "@opencode-ai/llm"
 import type { Logger } from "@opencode-ai/core/util/log"
 import type { Provider } from "@/provider/provider"
 import { ProviderTransform } from "@/provider/transform"
+import { ResponseStreamError } from "@/provider/error"
 import { KiloSessionOverflow } from "./overflow"
 
 const SAFETY = 2048
@@ -33,7 +34,7 @@ export namespace KiloLLM {
     options: Record<string, unknown>
     fallback?: Record<string, unknown>
     log?: Pick<Logger, "debug">
-  }): { timeout?: { chunkMs: number } } {
+  }) {
     const configured =
       typeof input.options["chunkTimeout"] === "number"
         ? input.options["chunkTimeout"]
@@ -41,9 +42,49 @@ export namespace KiloLLM {
           ? input.fallback["chunkTimeout"]
           : undefined
     const value = configured === undefined ? DEFAULT_CHUNK_MS : configured
-    if (!(value > 0)) return {}
+    if (!(value > 0)) return undefined
     input.log?.debug("chunk idle timeout configured", { chunkTimeout: value })
-    return { timeout: { chunkMs: value } }
+    return value
+  }
+
+  // streamText's chunkMs also times local tool execution, after the provider has
+  // already finished. Bound only outstanding reads from the model's own stream.
+  export function idle(ms: number | undefined): LanguageModelMiddleware {
+    return {
+      specificationVersion: "v3",
+      async wrapStream({ doStream }) {
+        const result = await doStream()
+        if (ms === undefined) return result
+        const reader = result.stream.getReader()
+        let cancelled = false
+        let seen = false // Leave the first read to the existing connection/first-byte guards.
+        function expire(ctrl: ReadableStreamDefaultController) {
+          const error = new ResponseStreamError(`Provider stream sent no chunk within ${ms}ms`)
+          cancelled = true
+          ctrl.error(error)
+          void reader.cancel(error).catch(() => undefined)
+        }
+        const stream: typeof result.stream = new ReadableStream({
+          async pull(ctrl) {
+            const timer = seen ? setTimeout(() => expire(ctrl), ms) : undefined
+            try {
+              const part = await reader.read()
+              if (cancelled) return
+              if (part.done) return ctrl.close()
+              seen = true
+              ctrl.enqueue(part.value)
+            } finally {
+              clearTimeout(timer)
+            }
+          },
+          cancel(reason) {
+            cancelled = true
+            return reader.cancel(reason)
+          },
+        })
+        return { ...result, stream }
+      },
+    }
   }
 
   /**

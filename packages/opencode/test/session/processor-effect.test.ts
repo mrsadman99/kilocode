@@ -17,8 +17,6 @@ import { SessionProcessor } from "../../src/session/processor"
 import { MessageID, PartID, SessionID } from "../../src/session/schema"
 import { SessionStatus } from "../../src/session/status"
 import { SessionSummary } from "../../src/session/summary"
-import { SessionNetwork } from "../../src/session/network" // kilocode_change
-import { Bus } from "../../src/bus" // kilocode_change
 import { CrossSpawnSpawner } from "@opencode-ai/core/cross-spawn-spawner"
 import { provideTmpdirInstance, provideTmpdirServer } from "../fixture/fixture"
 import { testEffect } from "../lib/effect"
@@ -550,16 +548,11 @@ it.live("session.processor effect tests capture reasoning from http mock", () =>
   ),
 )
 
-it.live("session.processor effect tests reset reasoning state across retries", () =>
+it.live("session.processor effect tests do not retry after emitting reasoning", () =>
   provideTmpdirServer(
     ({ dir, llm }) =>
       Effect.gen(function* () {
         const { processors, session, provider } = yield* boot()
-        // kilocode_change start — auto-reply to network reconnection prompts triggered by reset()
-        const offAsk = Bus.subscribe(SessionNetwork.Event.Asked, (event) => {
-          void SessionNetwork.reply({ requestID: event.properties.id })
-        })
-        // kilocode_change end
 
         yield* llm.push(reply().reason("one").reset(), reply().reason("two").stop())
 
@@ -593,11 +586,11 @@ it.live("session.processor effect tests reset reasoning state across retries", (
         const parts = yield* MessageV2.parts(msg.id)
         const reasoning = parts.filter((part): part is SessionV1.ReasoningPart => part.type === "reasoning")
 
-        expect(value).toBe("continue")
-        expect(yield* llm.calls).toBe(2)
-        expect(reasoning.some((part) => part.text === "two")).toBe(true)
+        expect(value).toBe("stop")
+        expect(yield* llm.calls).toBe(1)
+        expect(reasoning.some((part) => part.text === "one")).toBe(true)
         expect(reasoning.some((part) => part.text === "onetwo")).toBe(false)
-        offAsk() // kilocode_change — cleanup subscriber
+        expect(handle.message.error?.name).toBe("APIError")
       }),
     { config: (url) => providerCfg(url) },
   ),
