@@ -1312,6 +1312,20 @@ export interface RequestVariantsMessage {
   type: "requestVariants"
 }
 
+// Per-project, per-mode last-used model memory (webview → extension)
+export interface PersistModeMemoryRequest {
+  type: "persistModeMemory"
+  directory: string
+  agent: string
+  providerID: string
+  modelID: string
+}
+
+// Request stored per-mode model memory from extension (webview → extension)
+export interface RequestModeMemoryMessage {
+  type: "requestModeMemory"
+}
+
 // Enhance prompt request (webview → extension)
 export interface EnhancePromptRequest {
   type: "enhancePrompt"
@@ -1973,6 +1987,8 @@ export type WebviewMessage =
   | SetReviewMarkdownRenderRequest
   | PersistVariantRequest
   | RequestVariantsMessage
+  | PersistModeMemoryRequest
+  | RequestModeMemoryMessage
   | RequestCloudSessionDataMessage
   | ImportAndSendMessage
   | RequestBranchesMessage

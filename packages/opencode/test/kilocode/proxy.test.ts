@@ -103,8 +103,8 @@ describe("global proxy", () => {
 
   test("Effect FetchHttpClient routes through the proxy installed before the first request", async () => {
     const proxy = recordServer()
-    // Construct the layer first (as AppRuntime does in bootstrap), then install,
-    // then issue the first request — mirroring the real CLI ordering.
+    // Construct the layer before installing the proxy, then issue the first
+    // request — mirroring the real CLI bootstrap ordering.
     const layer = FetchHttpClient.layer
     install(proxy.url)
     const status = await Effect.runPromise(

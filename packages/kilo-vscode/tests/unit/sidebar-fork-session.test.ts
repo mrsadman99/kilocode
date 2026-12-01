@@ -1,4 +1,6 @@
 import { describe, expect, it, mock } from "bun:test"
+import fs from "node:fs"
+import path from "node:path"
 import type { Session } from "@kilocode/sdk/v2/client"
 import { handleForkSession, type ForkContext } from "../../src/kilo-provider/fork-session"
 
@@ -45,5 +47,15 @@ describe("sidebar fork session", () => {
       { throwOnError: true },
     )
     expect(post).not.toHaveBeenCalled()
+  })
+})
+
+describe("sidebar fork button visibility", () => {
+  it("keeps the message fork handler available while a turn runs", () => {
+    const app = fs.readFileSync(path.resolve(import.meta.dir, "../../webview-ui/src/App.tsx"), "utf-8")
+    // The host and CLI fork running sources; an idle-only webview gate hides the
+    // button mid-turn even though the fork path below it is status-independent.
+    expect(app).not.toContain("handleForkMessage : undefined")
+    expect(app.match(/onForkMessage=\{handleForkMessage\}/g)).toHaveLength(2)
   })
 })

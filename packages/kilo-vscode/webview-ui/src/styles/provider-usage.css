@@ -74,6 +74,12 @@
   place-items: center;
 }
 
+.model-limits-refresh {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 2px;
+}
+
 @media (max-width: 360px) {
   .provider-usage-section-heading {
     align-items: stretch;

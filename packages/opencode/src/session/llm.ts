@@ -180,9 +180,7 @@ const live: Layer.Layer<
       const preflight = input.preflight === true && KiloSessionOverflow.enabled({ cfg, model: input.model })
       const cap = KiloLLM.needsEstimate({ model: input.model, configured: base.params.maxOutputTokens })
       const usage =
-        cap || preflight
-          ? KiloSessionOverflow.measure({ messages: estimated, tools, model: input.model })
-          : undefined
+        cap || preflight ? KiloSessionOverflow.measure({ messages: estimated, tools, model: input.model }) : undefined
       // kilocode_change start - feed the provider report back into the per-model estimate factor
       if (usage && !input.small)
         KiloSessionOverflow.remember({ sessionID: input.sessionID, normalized: usage.normalized, raw: usage.raw })
@@ -451,7 +449,6 @@ const live: Layer.Layer<
         }),
         // kilocode_change end
         abortSignal: input.abort,
-        ...KiloLLM.timeout({ options: prepared.params.options, fallback: item.options, log: l }), // kilocode_change
         headers: prepared.headers,
         maxRetries: input.retries ?? 0,
         allowSystemInMessages: true, // kilocode_change - system prompts are trusted and intentionally included in messages
@@ -459,6 +456,7 @@ const live: Layer.Layer<
         model: wrapLanguageModel({
           model: language,
           middleware: [
+            KiloLLM.idle(KiloLLM.timeout({ options: prepared.params.options, fallback: item.options, log: l })), // kilocode_change
             {
               specificationVersion: "v3" as const,
               async transformParams(args) {
@@ -510,8 +508,7 @@ const live: Layer.Layer<
 
             // kilocode_change start - ADR 0005: dispatch a custom auto router this CLI can serve
             const routing: { current?: { providerID: string; modelID: string } } = {}
-            const stamp = (event: LLMEvent) =>
-              routing.current ? KiloRoutedModel.stamp(event, routing.current) : event
+            const stamp = (event: LLMEvent) => (routing.current ? KiloRoutedModel.stamp(event, routing.current) : event)
             const mark = (events: Stream.Stream<LLMEvent, unknown>): Stream.Stream<LLMEvent, unknown> =>
               events.pipe(Stream.map(stamp))
             const routed = yield* route(input)

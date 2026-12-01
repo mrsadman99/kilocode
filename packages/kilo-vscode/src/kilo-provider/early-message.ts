@@ -8,6 +8,7 @@ import { buildChatSettingsMessage } from "./chat-settings"
 import { buildThroughputSettingMessage } from "./throughput-settings"
 import { buildAutoApprovalReasonSettingMessage } from "./auto-approval-reason-settings"
 import type { ModelUsageMessage } from "./model-usage"
+import { isModeMemoryMessage, type ModeMemoryMessage } from "./mode-memory"
 
 type Ctx = {
   question: SuggestionContext
@@ -24,6 +25,7 @@ type Ctx = {
   speechToTextModels: () => Promise<void>
   speechToTextSource: () => SpeechToTextSource | undefined
   modelUsage: (message: ModelUsageMessage) => Promise<void>
+  modeMemory: (message: ModeMemoryMessage) => Promise<void>
   backgroundJobs: (sessionID: string, requestID: string) => Promise<void>
   board: (message: Record<string, unknown>) => Promise<boolean>
   cancelBackgroundJob: (jobID: string, sessionID: string, requestID: string) => Promise<void>
@@ -106,6 +108,10 @@ export async function routeEarlyMessage(
   }
   if (message.type === "recordModelUsage" || message.type === "requestModelUsage") {
     await ctx.modelUsage(message as ModelUsageMessage)
+    return true
+  }
+  if (isModeMemoryMessage(message)) {
+    await ctx.modeMemory(message)
     return true
   }
   await routeSuggestionWebviewMessage(ctx.question, message)

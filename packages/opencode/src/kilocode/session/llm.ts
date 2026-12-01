@@ -1,13 +1,19 @@
-import type { ModelMessage } from "ai"
+import type { LanguageModelMiddleware, ModelMessage } from "ai"
 import * as Stream from "effect/Stream"
 import type { LLMEvent } from "@opencode-ai/llm"
 import type { Logger } from "@opencode-ai/core/util/log"
 import type { Provider } from "@/provider/provider"
 import { ProviderTransform } from "@/provider/transform"
+import { ResponseStreamError } from "@/provider/error"
 import { KiloSessionOverflow } from "./overflow"
 
 const SAFETY = 2048
 const MIN_OUTPUT = 1024
+// Backstop for a stream that sends data then goes silent without a finish chunk:
+// connection/first-byte guards already passed, so without a mid-stream bound the
+// turn stays busy forever. Healthy streaming resets the per-chunk timer; explicit
+// chunkTimeout wins, non-positive disables.
+const DEFAULT_CHUNK_MS = 300_000
 const CLAUDE = new Set([
   "@kilocode/kilo-gateway",
   "@ai-sdk/anthropic",
@@ -28,16 +34,57 @@ export namespace KiloLLM {
     options: Record<string, unknown>
     fallback?: Record<string, unknown>
     log?: Pick<Logger, "debug">
-  }): { timeout?: { chunkMs: number } } {
-    const value =
+  }) {
+    const configured =
       typeof input.options["chunkTimeout"] === "number"
         ? input.options["chunkTimeout"]
         : typeof input.fallback?.["chunkTimeout"] === "number"
           ? input.fallback["chunkTimeout"]
           : undefined
-    if (!value) return {}
+    const value = configured === undefined ? DEFAULT_CHUNK_MS : configured
+    if (!(value > 0)) return undefined
     input.log?.debug("chunk idle timeout configured", { chunkTimeout: value })
-    return { timeout: { chunkMs: value } }
+    return value
+  }
+
+  // streamText's chunkMs also times local tool execution, after the provider has
+  // already finished. Bound only outstanding reads from the model's own stream.
+  export function idle(ms: number | undefined): LanguageModelMiddleware {
+    return {
+      specificationVersion: "v3",
+      async wrapStream({ doStream }) {
+        const result = await doStream()
+        if (ms === undefined) return result
+        const reader = result.stream.getReader()
+        let cancelled = false
+        let seen = false // Leave the first read to the existing connection/first-byte guards.
+        function expire(ctrl: ReadableStreamDefaultController) {
+          const error = new ResponseStreamError(`Provider stream sent no chunk within ${ms}ms`)
+          cancelled = true
+          ctrl.error(error)
+          void reader.cancel(error).catch(() => undefined)
+        }
+        const stream: typeof result.stream = new ReadableStream({
+          async pull(ctrl) {
+            const timer = seen ? setTimeout(() => expire(ctrl), ms) : undefined
+            try {
+              const part = await reader.read()
+              if (cancelled) return
+              if (part.done) return ctrl.close()
+              seen = true
+              ctrl.enqueue(part.value)
+            } finally {
+              clearTimeout(timer)
+            }
+          },
+          cancel(reason) {
+            cancelled = true
+            return reader.cancel(reason)
+          },
+        })
+        return { ...result, stream }
+      },
+    }
   }
 
   /**

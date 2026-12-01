@@ -929,6 +929,71 @@ describe("custom provider model config", () => {
   })
 })
 
+describe("provider proxy unset", () => {
+  // Mirror the HttpApi payload decode (Schema.toCodecJson): a wire JSON null for
+  // a Schema.optional field decodes to undefined, which is the delete sentinel
+  // that actually reaches patchJsonc.
+  const decodeJson = (input: unknown): Config.Info => {
+    const config = Schema.decodeUnknownSync(Schema.toCodecJson(Config.Info))(input)
+    return {
+      ...config,
+      skills: config.skills && {
+        paths: config.skills.paths && [...config.skills.paths],
+        urls: config.skills.urls && [...config.skills.urls],
+      },
+    }
+  }
+
+  test("clearing proxy for a provider absent from global config is a no-op", async () => {
+    await using globalTmp = await tmpdir()
+    const file = path.join(globalTmp.path, "kilo.jsonc")
+    const prev = Global.Path.config
+    ;(Global.Path as { config: string }).config = globalTmp.path
+    await clear()
+    await disposeAllInstances()
+
+    try {
+      await Filesystem.write(
+        file,
+        JSON.stringify({ provider: { mistral: { options: { proxy: "http://localhost:5222" } } } }, null, 2),
+      )
+      // Deleting a path whose parent is absent must be a no-op, not throw
+      // "Can not delete in empty document".
+      await saveGlobal(decodeJson({ provider: { openai: { options: { proxy: null } } } }))
+      const written = JSON.parse(await Bun.file(file).text())
+      expect(written.provider).not.toHaveProperty("openai")
+      expect(written.provider.mistral.options.proxy).toBe("http://localhost:5222")
+    } finally {
+      ;(Global.Path as { config: string }).config = prev
+      await clear()
+      await disposeAllInstances()
+    }
+  })
+
+  test("clearing an existing provider proxy removes it", async () => {
+    await using globalTmp = await tmpdir()
+    const file = path.join(globalTmp.path, "kilo.jsonc")
+    const prev = Global.Path.config
+    ;(Global.Path as { config: string }).config = globalTmp.path
+    await clear()
+    await disposeAllInstances()
+
+    try {
+      await Filesystem.write(
+        file,
+        JSON.stringify({ provider: { mistral: { options: { proxy: "http://localhost:5222" } } } }, null, 2),
+      )
+      await saveGlobal(decodeJson({ provider: { mistral: { options: { proxy: null } } } }))
+      const written = JSON.parse(await Bun.file(file).text())
+      expect(written.provider.mistral.options).not.toHaveProperty("proxy")
+    } finally {
+      ;(Global.Path as { config: string }).config = prev
+      await clear()
+      await disposeAllInstances()
+    }
+  })
+})
+
 describe("subagent variant overrides", () => {
   test("removes one model override without removing sibling models", () => {
     const patch = decode({
