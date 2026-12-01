@@ -218,19 +218,20 @@ function globalConfigFile() {
 function patchJsonc(input: string, patch: unknown, path: string[] = []): string {
   if (!isRecord(patch)) {
     // kilocode_change start - jsonc-parser throws when deleting a path whose
-    // parent does not exist in the document; absent keys are already "unset"
-    if (patch === null) {
+    // parent does not exist in the document; absent keys are already "unset".
+    // The delete sentinel arrives as null or undefined: Schema.optional decodes
+    // a JSON null to undefined, so both must be treated as "unset".
+    if (patch == null) {
       const tree = parseTree(input)
       if (!tree || !findNodeAtLocation(tree, path)) return input
     }
-    // kilocode_change end
-    const edits = modify(input, path, patch === null ? undefined : patch, {
-      // kilocode_change
+    const edits = modify(input, path, patch == null ? undefined : patch, {
       formattingOptions: {
         insertSpaces: true,
         tabSize: 2,
       },
     })
+    // kilocode_change end
     return applyEdits(input, edits)
   }
 
