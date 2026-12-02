@@ -20,7 +20,7 @@ import { ContextProgress } from "./ContextProgress"
 import { TaskUsage } from "./TaskUsage"
 import { TranscriptSearch } from "./TranscriptSearch"
 import { useTranscriptSearch } from "../../context/transcript-search"
-import { hasModelUsage, sessionModel, tokenSummary } from "../../context/model-usage"
+import { hasModelUsage, tokenSummary } from "../../context/model-usage"
 import { useProvider } from "../../context/provider"
 import { buildTriggerLabel, sanitizeName } from "../shared/model-selector-utils"
 import { SessionRenameEditor } from "../shared/SessionRenameEditor"
@@ -82,9 +82,12 @@ export const TaskHeader: Component<TaskHeaderProps> = (props) => {
   // Subagents run with their own model and reasoning effort, so show them in the header.
   // Subagent viewers are read-only and may not have the child session info loaded.
   const provider = useProvider()
-  const model = createMemo(() => {
+  const identity = createMemo(() => {
     if (!props.readonly && !session.currentSession()?.parentID) return undefined
-    const sel = sessionModel(session.messages())
+    return session.executionFor(session.currentSessionID())
+  })
+  const model = createMemo(() => {
+    const sel = identity()?.model
     if (!sel) return undefined
     const info = provider.findModel(sel)
     const name = buildTriggerLabel(info && sanitizeName(info.name), sel.providerID, sel, false, "", true, {
@@ -92,7 +95,9 @@ export const TaskHeader: Component<TaskHeaderProps> = (props) => {
       noProviders: language.t("dialog.model.noProviders"),
       notSet: language.t("dialog.model.notSet"),
     })
-    const variant = sel.variant ? sel.variant.charAt(0).toUpperCase() + sel.variant.slice(1) : undefined
+    const variant = sel.variant
+      ? sel.variant.charAt(0).toUpperCase() + sel.variant.slice(1)
+      : language.t("common.default")
     return { name, variant, id: `${sel.providerID}/${sel.modelID}` }
   })
 
@@ -178,7 +183,7 @@ export const TaskHeader: Component<TaskHeaderProps> = (props) => {
   })
 
   return (
-    <Show when={hasMessages()}>
+    <Show when={hasMessages() || identity()?.agent || model()}>
       <div data-component="task-header">
         <div data-slot="task-header-title">
           <Show
@@ -211,6 +216,13 @@ export const TaskHeader: Component<TaskHeaderProps> = (props) => {
             </span>
           </Show>
         </div>
+        <Show when={identity()?.agent}>
+          {(agent) => (
+            <span data-slot="task-header-agent" title={agent()}>
+              {agent()}
+            </span>
+          )}
+        </Show>
         <Show when={model()}>
           {(m) => (
             <Tooltip

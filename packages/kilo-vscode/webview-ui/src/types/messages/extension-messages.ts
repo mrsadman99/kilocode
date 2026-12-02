@@ -251,6 +251,15 @@ export interface SessionUpdatedMessage {
   session: SessionUpdate
 }
 
+export interface ChildExecutionMessage {
+  type: "childExecution"
+  sessionID: string
+  messageID: string
+  created: number
+  agent: string
+  model: NonNullable<SessionInfo["model"]>
+}
+
 export interface SessionDeletedMessage {
   type: "sessionDeleted"
   sessionID: string
@@ -1866,6 +1875,7 @@ export type ExtensionMessage =
   | SessionCreatedMessage
   | SessionForkedMessage
   | SessionUpdatedMessage
+  | ChildExecutionMessage
   | SessionDeletedMessage
   | MessageRemovedMessage
   | DeleteMessageResultMessage

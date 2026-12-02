@@ -66,6 +66,12 @@ const { post } = await import("../../webview-ui/src/utils/webview-message")
 const { terminal } = await import("../../webview-ui/src/context/session-outcome")
 const { active: elapsed } = await import("../../webview-ui/src/context/session-timing")
 const { PromptInput } = await import("../../webview-ui/src/components/chat/PromptInput")
+const { ToolRegistry } = await import("@kilocode/kilo-ui/message-part")
+const { registerExpandedTaskTool } = await import("../../webview-ui/src/components/chat/TaskToolExpanded")
+registerExpandedTaskTool()
+const TaskCard = ToolRegistry.render("task")!
+const [showCard, setShowCard] = createSignal(false)
+const { DialogProvider } = await import("@kilocode/kilo-ui/context/dialog")
 const { IndexingProvider } = await import("../../webview-ui/src/context/indexing")
 const { MemoryProvider } = await import("../../webview-ui/src/context/memory")
 const { SpeechToTextModelsProvider } = await import("../../webview-ui/src/context/speech-to-text-models")
@@ -216,11 +222,23 @@ const Probe = () => {
           onClosePanel={() => setInspector(false)}
         />
       </Show>
+      <Show when={showCard()}>
+        <TaskCard
+          tool="task"
+          partID="identity-card"
+          sessionID="root"
+          status="completed"
+          input={{ background: true, subagent_type: "launch" }}
+          metadata={{ sessionId: "identity-child", model: { providerID: "kilo", modelID: "launch" } }}
+        />
+      </Show>
       <Show when={composer()}>
         <IndexingProvider>
           <MemoryProvider>
             <SpeechToTextModelsProvider>
-              <PromptInput boxId="acceptance" />
+              <DialogProvider>
+                <PromptInput boxId="acceptance" />
+              </DialogProvider>
             </SpeechToTextModelsProvider>
           </MemoryProvider>
         </IndexingProvider>
@@ -1712,6 +1730,27 @@ try {
     assert.equal(value.currentSessionID(), "root")
   }
   assert.equal(loads().length, 3)
+  {
+    const id = active()
+    const panel = host.querySelector(".am-subagent-chat")!
+    const model = { providerID: "kilo", modelID: "inspected", variant: "high" }
+    await emit({ type: "sessionUpdated", session: { ...info(id, "inspector-parent"), agent: "explore", model } })
+    await emit({
+      type: "sessionStatus",
+      sessionID: id,
+      status: "retry",
+      attempt: 2,
+      message: "Retrying provider",
+      next: 1,
+    })
+    assert.equal(panel.querySelector(".chat-input .working-identity")?.textContent, "explore · inspected · high")
+    assert.match(panel.querySelector(".working-status")!.textContent, /Retrying provider/)
+    assert.equal(panel.querySelector(".working-cancel, textarea.prompt-input"), null)
+    await emit({ type: "sessionStatus", sessionID: id, status: "idle" })
+    assert.equal(panel.querySelector(".working-indicator"), null)
+    assert.equal(panel.querySelector('[data-slot="task-header-agent"]')?.textContent, "explore")
+    assert.equal(panel.querySelector('[data-slot="task-header-model-variant"]')?.textContent, "High")
+  }
   const marks = () =>
     sent
       .slice(start)
@@ -1729,6 +1768,42 @@ try {
   setInspector(false)
   await settle()
   assert.deepEqual(marks().at(-1), ["inspector-child", false])
+
+  {
+    const id = "identity-child"
+    const start = sent.length
+    setShowCard(true)
+    await settle()
+    const commands = () => sent.slice(start).filter((m) => "sessionID" in m && m.sessionID === id)
+    const heading = () => host.querySelector<HTMLElement>('[data-slot="task-tool-model"]')!
+    const toggle = () => heading().closest<HTMLElement>("[aria-expanded]")!.click()
+    assert.deepEqual(commands(), [{ type: "syncSession", scope: "execution", sessionID: id, parentSessionID: "root" }])
+    assert.equal(value.allMessages()[id], undefined)
+    const model = { providerID: "kilo", modelID: "A", variant: "high" }
+    const last = { type: "childExecution", sessionID: id, messageID: "a1", created: 1, agent: "explore", model }
+    await emit(last)
+    assert.match(heading().title, /explore.*kilo\/A.*High/i)
+    assert.equal(value.allMessages()[id], undefined, "Cold card must not hydrate the transcript")
+    toggle()
+    await settle()
+    const user = { id: "u1", role: "user", sessionID: id, createdAt: info(id).createdAt, agent: "explore", model }
+    const reply = { ...user, id: "a1", role: "assistant", parentID: "u1", time: { created: 1 }, ...model }
+    const queued = { ...user, id: "u2", agent: "review", model: { providerID: "kilo", modelID: "B", variant: "low" } }
+    await emit({ type: "sessionStatus", sessionID: id, status: "busy" })
+    await emit({ type: "messagesLoaded", sessionID: id, messages: [user, reply, queued] })
+    await emit({ type: "sessionUpdated", session: { ...info(id, "root"), agent: queued.agent, model: queued.model } })
+    assert.match(heading().title, /explore.*kilo\/A.*High/i)
+    toggle()
+    await settle()
+    assert(commands().some((m) => m.type === "unsyncSession" && m.scope === "task"))
+    assert.match(heading().title, /explore.*kilo\/A.*High/i)
+    await emit({ ...last, messageID: "a2", created: 3, agent: "review", model: queued.model })
+    assert.match(heading().title, /review.*kilo\/B.*Low/i)
+    setShowCard(false)
+    await settle()
+    assert.deepEqual(commands().at(-1), { type: "unsyncSession", scope: "execution", sessionID: id })
+    await emit({ type: "sessionStatus", sessionID: id, status: "idle" })
+  }
 
   const family = createRoot((dispose) => {
     const state = { reads: 0 }

@@ -9,7 +9,7 @@ const { resolveEventSessionId } = await import("../../src/services/cli-backend/c
 type Internals = {
   webview: { postMessage: (message: unknown) => Promise<unknown> } | null
   trackedSessionIds: Set<string>
-  syncedChildSessions: Set<string>
+  syncedChildSessions: ReadonlyMap<string, { hydrate: boolean }>
   sessionDirectories: Map<string, string>
   sessionStatusMap: Map<string, string>
   owners: Map<string, { dir: string; project: string }>
@@ -18,6 +18,7 @@ type Internals = {
   isWebviewReady: boolean
   pendingFollowup: { dir: string; time: number } | null
   handleLoadMessages: (sessionID: string) => Promise<void>
+  handleSyncSession: (sessionID: string, parentSessionID: string) => Promise<void>
   releaseChildSession: (sessionID: string) => void
   handleEvent: (event: Event, directory?: string) => void
   refreshGitStatus: (directory?: string) => Promise<void>
@@ -121,6 +122,7 @@ describe("KiloProvider follow-up sessions", () => {
   it.each([
     ["released child", "idle"],
     ["released child", "offline"],
+    ["released child", "deleted"],
     ["directory", "idle"],
     ["directory", "offline"],
     ["directory", "deleted"],
@@ -136,6 +138,16 @@ describe("KiloProvider follow-up sessions", () => {
   ])("routes inactive-project %s status event: %s", async (scope, status) => {
     const service = connection()
     let root = "/repo/project-a"
+    service.getClient = () =>
+      ({
+        session: {
+          get: async ({ sessionID, directory }: { sessionID: string; directory: string }) => ({
+            data: info({ id: sessionID, directory, projectID: root }),
+          }),
+          messages: async () => ({ data: [] }),
+        },
+        config: { warnings: async () => ({ data: [] }) },
+      }) as never
     const routes = new ProjectRouteService()
     const provider = new KiloProvider({} as never, service as never, undefined, {
       rootDirectory: () => root,
@@ -168,12 +180,15 @@ describe("KiloProvider follow-up sessions", () => {
       routes.registerProject(root, root, 1)
       routes.registerSession({ projectId: root, sessionId: child }, root, 1)
     }
-    if (scope !== "route") internal.sessionDirectories.set(child, root)
     if (scope.includes("child")) {
-      internal.owners.set(child, { dir: root, project: root })
-      internal.syncedChildSessions.add(child)
+      internal.sessionDirectories.set("parent", root)
+      await internal.handleSyncSession(child, "parent")
+      expect(internal.trackedSessionIds.has(child)).toBe(true)
+      expect(internal.owners.get(child)).toEqual({ dir: root, project: root })
+    } else {
+      if (scope !== "route") internal.sessionDirectories.set(child, root)
+      internal.trackedSessionIds.add(child)
     }
-    internal.trackedSessionIds.add(child)
     service.emit({ type: "session.status", properties: { sessionID: child, status: { type: "busy" } } } as Event, root)
     if (scope === "released child") {
       internal.releaseChildSession(child)
@@ -221,6 +236,8 @@ describe("KiloProvider follow-up sessions", () => {
     if (status === "deleted") {
       expect(internal.trackedSessionIds.has(child)).toBe(false)
       expect(internal.sessionDirectories.has(child)).toBe(false)
+      expect(internal.syncedChildSessions.has(child)).toBe(false)
+      expect(internal.owners.has(child)).toBe(false)
       expect(sent).toContainEqual({ type: "sessionDeleted", sessionID: child })
       return
     }

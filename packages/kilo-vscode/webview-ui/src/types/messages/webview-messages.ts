@@ -702,13 +702,13 @@ export interface SyncSessionRequest {
   type: "syncSession"
   sessionID: string
   parentSessionID?: string
-  scope?: "task" | "inspector"
+  scope?: "task" | "inspector" | "execution"
 }
 
 export interface UnsyncSessionRequest {
   type: "unsyncSession"
   sessionID: string
-  scope?: "task" | "inspector"
+  scope?: "task" | "inspector" | "execution"
 }
 
 export interface TelemetryRequest {

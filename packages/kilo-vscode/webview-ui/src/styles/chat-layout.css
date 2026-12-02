@@ -297,6 +297,13 @@
     color 150ms ease;
 }
 
+.working-identity {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .working-indicator-scroll:hover:not(:disabled),
 .working-indicator-scroll:focus-visible:not(:disabled),
 .working-indicator-scroll:active:not(:disabled) {

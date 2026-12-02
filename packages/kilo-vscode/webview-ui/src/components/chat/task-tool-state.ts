@@ -1,4 +1,24 @@
-import type { SessionStatusInfo } from "../../types/messages"
+import type { SessionInfo, SessionStatusInfo } from "../../types/messages"
+
+/** Use the resolved launch model until the child session's own selection is available. */
+export function taskExecution(
+  live: Pick<SessionInfo, "agent" | "model">,
+  input: Record<string, unknown>,
+  part: Record<string, unknown> | undefined,
+  state: Record<string, unknown>,
+) {
+  const agent = live.agent ?? (typeof input.subagent_type === "string" ? input.subagent_type : undefined)
+  if (live.model) return { agent, model: live.model }
+  for (const meta of [part, state]) {
+    const model = meta?.model
+    if (!model || typeof model !== "object") continue
+    if (!("providerID" in model) || typeof model.providerID !== "string" || !model.providerID) continue
+    if (!("modelID" in model) || typeof model.modelID !== "string" || !model.modelID) continue
+    const variant = typeof meta.variant === "string" ? meta.variant : undefined
+    return { agent, model: { providerID: model.providerID, modelID: model.modelID, variant } }
+  }
+  return { agent, model: undefined }
+}
 
 export function taskRunning(status: string | undefined) {
   return status === "pending" || status === "running"

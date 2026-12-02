@@ -1,4 +1,5 @@
-import type { Message, Provider, SessionModelUsage } from "../types/messages"
+import type { Message, Provider, SessionInfo, SessionModelUsage, SessionStatusInfo } from "../types/messages"
+import { activeUserMessageID } from "./session-queue"
 
 const DATE_SUFFIX = /(?:-(?:20\d{6}|20\d{2}-\d{2}-\d{2}))(?:-v\d+(?::\d+)?)?$/i
 
@@ -56,6 +57,23 @@ export function sessionModel(messages: Message[]) {
     if (msg.model?.providerID && msg.model.modelID) return msg.model
   }
   return undefined
+}
+
+export function execution(
+  messages: Message[],
+  fallback?: Pick<SessionInfo, "agent" | "model">,
+  status: SessionStatusInfo = { type: "idle" },
+  parts?: (msg: Message) => Message["parts"],
+  submitting?: boolean,
+) {
+  // Queued user messages can follow the running assistant in insertion order.
+  // Only the active prompt and its responses describe that execution.
+  const active = activeUserMessageID(messages, status, parts, submitting)
+  const turn = active ? messages.filter((msg) => msg.id === active || msg.parentID === active) : messages
+  return {
+    agent: turn.findLast((msg) => !!msg.agent)?.agent ?? fallback?.agent,
+    model: sessionModel(turn) ?? fallback?.model,
+  }
 }
 
 export function cacheRate(model: SessionModelUsage["models"][number]) {

@@ -19,6 +19,9 @@ import { tracksElapsed } from "./working-indicator-utils"
 import { active as activeTiming, running } from "../../context/session-timing"
 
 interface WorkingIndicatorProps {
+  child?: boolean
+  readonly?: boolean
+  waiting?: boolean
   onScrollToBottom?: () => void
 }
 
@@ -30,6 +33,11 @@ export const WorkingIndicator: Component<WorkingIndicatorProps> = (props) => {
   const [elapsed, setElapsed] = createSignal(0)
   const [retryCountdown, setRetryCountdown] = createSignal(0)
   const goal = () => running(session.currentSession()?.goal, session.status(), session.closeReason())
+  const identity = createMemo(() => {
+    if (!props.child) return
+    const { agent, model } = session.executionFor(session.currentSessionID())
+    return [agent, model?.modelID, model && (model.variant ?? language.t("common.default"))].filter(Boolean).join(" · ")
+  })
 
   createEffect(() => {
     const timing = session.busyTiming()
@@ -79,6 +87,7 @@ export const WorkingIndicator: Component<WorkingIndicatorProps> = (props) => {
     const info = session.statusInfo()
     if (info.type === "retry") return info.message || language.t("session.status.retry")
     if (info.type === "offline") return info.message || language.t("session.status.offline")
+    if (props.waiting) return language.t("task.backgroundAgents.needsInput")
     return session.statusText() ?? language.t("ui.sessionTurn.status.thinking")
   })
 
@@ -108,6 +117,13 @@ export const WorkingIndicator: Component<WorkingIndicatorProps> = (props) => {
       <Button variant="ghost" size="small" class="working-indicator-scroll" onClick={() => props.onScrollToBottom?.()}>
         <Spinner />
         <StatusText text={statusText()} />
+        <Show when={identity()}>
+          {(label) => (
+            <span class="working-identity" title={label()}>
+              {label()}
+            </span>
+          )}
+        </Show>
         {/* Kept out of the label: a countdown inside the morphing text would swap it
             once a second, and every tick would read as a new status. */}
         <Show when={isRetrying() && retryCountdown() > 0}>
@@ -122,7 +138,7 @@ export const WorkingIndicator: Component<WorkingIndicatorProps> = (props) => {
         </Show>
         <span class="sr-only">{language.t("session.messages.scrollToBottom")}</span>
       </Button>
-      <Show when={isRetrying()}>
+      <Show when={!props.readonly && isRetrying()}>
         <Button variant="secondary" size="small" onClick={handleCancelRetry} class="working-cancel">
           {language.t("ui.sessionTurn.cancel") || "Cancel"}
         </Button>
