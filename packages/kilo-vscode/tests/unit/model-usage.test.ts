@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import type { Message, Provider, SessionModelUsage } from "../../webview-ui/src/types/messages"
 import {
   cacheRate,
+  execution,
   groupModelUsage,
   hasModelUsage,
   isSameSessionTree,
@@ -36,6 +37,45 @@ const providers = {
 } satisfies Record<string, Provider>
 
 describe("model usage", () => {
+  test("keeps the active execution through a queued follow-up and advances when its turn starts", () => {
+    const user: Message = {
+      id: "u1",
+      sessionID: "child",
+      role: "user",
+      createdAt: "",
+      agent: "plan",
+      model: { providerID: "kilo", modelID: "requested", variant: "high" },
+    }
+    const queued = {
+      ...user,
+      id: "u2",
+      agent: "review",
+      model: { providerID: "other", modelID: "next", variant: "low" },
+    }
+    const reply: Message = {
+      ...user,
+      role: "assistant",
+      model: undefined,
+      parentID: user.id,
+      id: "a1",
+      agent: "code",
+      providerID: "kilo",
+      modelID: "actual",
+      finish: "tool-calls",
+      time: { created: 1, completed: 2 },
+    }
+    const busy = { type: "busy" } as const
+    expect(execution([user, queued], queued, busy)).toEqual({ agent: user.agent, model: user.model })
+    expect(execution([user, reply, queued], queued, busy)).toEqual({
+      agent: "code",
+      model: { providerID: "kilo", modelID: "actual", variant: undefined },
+    })
+    expect(execution([user, { ...reply, finish: "stop" }, queued], queued, busy)).toEqual({
+      agent: queued.agent,
+      model: queued.model,
+    })
+  })
+
   test("groups billing routes and resolves compact catalog names", () => {
     expect(hasModelUsage(usage)).toBeTrue()
     expect(
@@ -92,5 +132,19 @@ describe("model usage", () => {
     expect(sessionModel([user])).toEqual({ providerID: "kilo", modelID: "openai/gpt-5", variant: "high" })
     expect(sessionModel([user, assistant])).toEqual({ providerID: "minimax", modelID: "minimax-m3", variant: "low" })
     expect(sessionModel([user, { ...assistant, providerID: undefined }])).toEqual(user.model)
+    const initial = { agent: "explore", model: user.model }
+    expect(execution([], initial)).toEqual(initial)
+    expect(
+      execution(
+        [
+          { ...user, agent: "explore" },
+          { ...assistant, agent: "code", variant: undefined },
+        ],
+        initial,
+      ),
+    ).toEqual({
+      agent: "code",
+      model: { providerID: "minimax", modelID: "minimax-m3", variant: undefined },
+    })
   })
 })

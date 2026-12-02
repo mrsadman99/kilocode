@@ -93,6 +93,7 @@
   white-space: nowrap;
 }
 
+[data-slot="task-header-agent"],
 [data-slot="task-header-model-name"] {
   min-width: 0;
   overflow: hidden;

@@ -57,6 +57,7 @@ export interface SessionContextValue {
 
   // Messages for current session
   messages: Accessor<Message[]>
+  executionFor: (id: string | undefined) => Pick<SessionInfo, "agent" | "model">
 
   // Messages for current session with soft-reverted turns hidden
   visibleMessages: Accessor<Message[]>

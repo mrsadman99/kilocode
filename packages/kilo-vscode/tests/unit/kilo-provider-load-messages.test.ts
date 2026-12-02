@@ -279,7 +279,13 @@ type ProviderInternals = {
     sid: string,
     opts?: { mode?: string; before?: string; limit?: number; focus?: boolean },
   ) => Promise<void>
-  handleSyncSession: (sid: string, parent?: string) => Promise<void>
+  handleSyncSession: (sid: string, parent?: string, hydrate?: boolean) => Promise<void>
+  handleChildSyncMessage: (message: {
+    type: "syncSession" | "unsyncSession"
+    scope: "execution"
+    sessionID: string
+    parentSessionID: string
+  }) => boolean
   releaseChildSession: (sid: string) => void
   handleDeleteSession: (sid: string) => Promise<void>
   handleDeleteMessage: (sid: string, mid: string, rid?: string) => Promise<void>
@@ -691,6 +697,111 @@ describe("KiloProvider session status reconciliation", () => {
     expect(["busy", "retry", "waiting"].includes(internal.sessionStatusMap.get("child") ?? "idle")).toBe(false)
     expect(internal.owners.has("child")).toBe(false)
     expect(sent).toContainEqual({ type: "sessionStatus", sessionID: "child", status: "idle" })
+  })
+
+  it("keeps a released child's identity current without loading history or replaying a late snapshot", async () => {
+    const child = { ...mkSession(), id: "child", parentID: "parent", agent: "explore" }
+    const pending = defer<ReturnType<typeof mkResult>>()
+    const client = createClient({ sessionData: child, messagesDeferred: pending })
+    const { internal, sent } = makeProvider(client)
+    internal.trackedSessionIds.add("parent")
+    await internal.handleSyncSession("child", "parent", false)
+    expect(client.calls).toHaveLength(0)
+    const loading = internal.handleSyncSession("child", "parent")
+    internal.releaseChildSession("child")
+    sent.length = 0
+    const model = { providerID: "kilo", id: "replacement", variant: "default" }
+    const update = (seq: number, agent: string, parentID = "parent") =>
+      internal.handleEvent({
+        type: "session.updated",
+        source: "sync",
+        id: `e${seq}`,
+        seq,
+        properties: { sessionID: "child", info: { ...child, agent, model, parentID } },
+      })
+    update(2, "review")
+    update(1, "stale")
+    update(3, "foreign", "untracked")
+    pending.resolve(mkResult([]))
+    await loading
+    expect(sent).toEqual([
+      expect.objectContaining({
+        type: "sessionUpdated",
+        session: expect.objectContaining({ agent: "review", model: { providerID: "kilo", modelID: "replacement" } }),
+      }),
+    ])
+    expect(internal.trackedSessionIds.has("child")).toBe(false)
+    expect(client.calls).toHaveLength(1)
+  })
+
+  it("recovers the last executed identity on cold parent reopen and follows assistants without hydrating the child", async () => {
+    const assistant = {
+      id: "a1",
+      sessionID: "child",
+      role: "assistant",
+      parentID: "u1",
+      time: { created: 1, completed: 2 },
+      agent: "explore",
+      providerID: "kilo",
+      modelID: "A",
+      variant: "high",
+    }
+    const queued = {
+      id: "u2",
+      sessionID: "child",
+      role: "user",
+      time: { created: 3 },
+      agent: "review",
+      model: { providerID: "kilo", modelID: "B", variant: "low" },
+    }
+    const client = createClient({
+      messagesData: [assistant, queued].map((info) => ({
+        info,
+        parts: [{ type: "text", text: "not needed by the header" }],
+      })),
+    })
+    const { internal, sent } = makeProvider(client)
+    internal.trackedSessionIds.add("parent")
+    const watch = { scope: "execution", parentSessionID: "parent", sessionID: "child" } as const
+    internal.handleChildSyncMessage({ ...watch, type: "syncSession" })
+    await Bun.sleep(0)
+    const first = {
+      type: "childExecution",
+      sessionID: "child",
+      messageID: "a1",
+      created: 1,
+      agent: "explore",
+      model: { providerID: "kilo", modelID: "A", variant: "high" },
+    }
+    expect(sent).toEqual([first])
+    expect(client.calls).toEqual([{ before: undefined, limit: 8 }])
+    expect(internal.trackedSessionIds.has("child")).toBe(false)
+    const update = (info: unknown) =>
+      internal.handleEvent({ type: "message.updated", properties: { sessionID: "child", info } })
+    update(queued)
+    expect(sent).toEqual([first])
+    update({ ...assistant, id: "a2", time: { created: 4 }, agent: queued.agent, ...queued.model })
+    update(assistant)
+    expect(sent).toEqual([first, { ...first, messageID: "a2", created: 4, agent: "review", model: queued.model }])
+    internal.handleChildSyncMessage({ ...watch, type: "unsyncSession" })
+    update({ ...assistant, id: "a3", time: { created: 5 } })
+    expect(sent).toHaveLength(2)
+  })
+
+  it("drops an older metadata-only fetch after the same child is re-adopted", async () => {
+    const child = { ...mkSession(), id: "child", parentID: "parent" }
+    const pending = defer<{ data: typeof child }>()
+    let reads = 0
+    const client = createClient({ sessionGet: async () => (++reads === 1 ? pending.promise : { data: child }) })
+    const { internal, sent } = makeProvider(client)
+    const first = internal.handleSyncSession("child", "parent", false)
+    internal.releaseChildSession("child")
+    await internal.handleSyncSession("child", "parent", false)
+    sent.length = 0
+    pending.resolve({ data: { ...child, title: "stale" } })
+    await first
+    expect(sent).toEqual([])
+    expect(client.calls).toHaveLength(0)
   })
 
   it("does not retain child ownership outside multi-project providers", async () => {

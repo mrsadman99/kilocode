@@ -19,16 +19,21 @@ import { useLanguage } from "../../context/language"
 import { useI18n } from "@kilocode/kilo-ui/context/i18n"
 import { createAutoScroll } from "@kilocode/kilo-ui/hooks"
 import { useSession } from "../../context/session"
+import { sessionModel } from "../../context/model-usage"
+import type { ChildExecutionMessage } from "../../types/messages"
 import { useVSCode } from "../../context/vscode"
 import { useWorktreeMode } from "../../context/worktree-mode"
 import { childID, latestTaskPart } from "../../context/session-utils"
 import { useConfig } from "../../context/config"
+import { useProvider } from "../../context/provider"
+import { sanitizeName } from "../shared/model-selector-utils"
 import { openSubagent } from "./open-subagent"
 import {
   showChildPromotion,
   taskAutoOpen,
   taskAvatarStatus,
   taskBackground,
+  taskExecution,
   taskResult,
   taskRunning,
   taskStoredOpen,
@@ -39,6 +44,7 @@ const TaskToolRenderer: Component<ToolProps> = (props) => {
   const i18n = useI18n()
   const language = useLanguage()
   const session = useSession()
+  const provider = useProvider()
   const { features } = useConfig()
   const vscode = useVSCode()
   const worktree = useWorktreeMode()
@@ -145,11 +151,41 @@ const TaskToolRenderer: Component<ToolProps> = (props) => {
     if (synced) session.unsyncSession(synced)
   })
 
-  const title = createMemo(() =>
-    props.input.subagent_type
-      ? i18n.t("ui.tool.agent", { type: props.input.subagent_type })
-      : i18n.t("ui.tool.agent.default"),
-  )
+  // The card owns the identity subscription; only its body owns transcript sync.
+  const [observed, setObserved] = createSignal<ChildExecutionMessage>()
+  createEffect(() => {
+    const id = childSessionId()
+    const parent = props.sessionID ?? session.currentSessionID()
+    if (!id || !parent) return
+    const unsubscribe = vscode.onMessage((msg) => {
+      if (msg.type === "childExecution" && msg.sessionID === id) setObserved(msg)
+    })
+    vscode.postMessage({ type: "syncSession", scope: "execution", sessionID: id, parentSessionID: parent })
+    onCleanup(() => {
+      unsubscribe()
+      vscode.postMessage({ type: "unsyncSession", scope: "execution", sessionID: id })
+      setObserved(undefined)
+    })
+  })
+
+  const selection = createMemo(() => {
+    const id = childSessionId()
+    const reply = id && session.allMessages()[id]?.findLast((msg) => msg.role === "assistant" && msg.modelID)
+    const live = observed()
+    // A cached assistant can paint immediately, even before the bounded cold read
+    // completes. Neither a user message nor session configuration proves execution.
+    const created = reply ? (reply.time?.created ?? Date.parse(reply.createdAt)) : 0
+    const current =
+      live &&
+      live.sessionID === id &&
+      (!reply || live.created > created || (live.created === created && live.messageID >= reply.id))
+    const identity = current ? live : reply ? { agent: reply.agent, model: sessionModel([reply]) } : {}
+    return taskExecution(identity, props.input, props.partMetadata, props.metadata)
+  })
+  const title = createMemo(() => {
+    const agent = selection().agent
+    return agent ? i18n.t("ui.tool.agent", { type: agent }) : i18n.t("ui.tool.agent.default")
+  })
 
   const description = createMemo(() => {
     const val = props.input.description
@@ -166,6 +202,20 @@ const TaskToolRenderer: Component<ToolProps> = (props) => {
   const childToolCount = createMemo(() => {
     const id = childSessionId()
     return id ? session.getSessionToolCount(id) : 0
+  })
+
+  const detail = createMemo(() => {
+    const model = selection().model
+    if (!model) return
+    const info = provider.findModel(model)
+    const name = info && sanitizeName(info.name)
+    const variant = model.variant
+      ? model.variant.charAt(0).toUpperCase() + model.variant.slice(1)
+      : language.t("common.default")
+    return {
+      label: `${name || model.modelID} · ${variant}`,
+      title: `${title()} · ${model.providerID}/${model.modelID} · ${language.t("prompt.thinking.tooltip")}: ${variant}`,
+    }
   })
 
   const result = createMemo(() => taskResult(props.output, childSessionId()))
@@ -237,17 +287,26 @@ const TaskToolRenderer: Component<ToolProps> = (props) => {
 
   const trigger = () => (
     <div data-slot="basic-tool-tool-info-structured" data-component="task-tool-heading">
-      <div data-slot="basic-tool-tool-info-main">
-        <span data-slot="basic-tool-tool-title" title={description() || title()}>
-          {description() || title()}
-        </span>
-        <Show when={description() || childToolCount() > 0}>
-          <span data-slot="basic-tool-tool-subtitle">
-            {description() ? title() : undefined}
-            <Show when={childToolCount() > 0}>
-              {description() ? " " : ""}({childToolCount()})
-            </Show>
+      <div data-slot="task-tool-summary">
+        <div data-slot="basic-tool-tool-info-main">
+          <span data-slot="basic-tool-tool-title" title={description() || title()}>
+            {description() || title()}
           </span>
+          <Show when={description() || childToolCount() > 0}>
+            <span data-slot="basic-tool-tool-subtitle" title={title()}>
+              {description() ? title() : undefined}
+              <Show when={childToolCount() > 0}>
+                {description() ? " " : ""}({childToolCount()})
+              </Show>
+            </span>
+          </Show>
+        </div>
+        <Show when={detail()}>
+          {(model) => (
+            <span data-slot="task-tool-model" title={model().title}>
+              {model().label}
+            </span>
+          )}
         </Show>
       </div>
       <Show when={childSessionId()}>

@@ -106,7 +106,7 @@ import { createAbortState } from "./abort-state"
 import { goalControl } from "../../../src/kilo-provider/command-completion"
 import { continuation } from "./session-continuation"
 import { clearIfOn, createCloudPrune } from "./session-cloud-prune"
-import { isSameSessionTree } from "./model-usage"
+import { execution, isSameSessionTree } from "./model-usage"
 import { createDraftAgentSeed, resolvePromptAgent, resolveScopeAgent } from "./session-agent"
 import { createModelSelector } from "./session-model-selector"
 import { createModelPreferences } from "./session-model-preferences"
@@ -2895,7 +2895,6 @@ export const SessionProvider: ParentComponent = (props) => {
   const statusText = createMemo<string | undefined>(() => {
     if (status() === "idle") return undefined
     const thinking = language.t("ui.sessionTurn.status.thinking")
-    const fallback = language.t("ui.sessionTurn.status.consideringNextSteps")
     const id = currentSessionID()
     const msgs = messages()
     const activeID = activeUserMessageID(msgs, statusInfo(), (msg) => getParts(msg.id), submitting())
@@ -2904,23 +2903,14 @@ export const SessionProvider: ParentComponent = (props) => {
       : msgs.findLastIndex((m) => m.role === "user")
     if (activeIdx < 0) return thinking
 
-    for (let i = msgs.length - 1; i > activeIdx; i--) {
-      if (msgs[i].role !== "assistant") continue
-      const parts = getParts(msgs[i].id)
-      if (parts.length === 0) return thinking
-      const raw = computeStatus(parts[parts.length - 1], language.t) ?? fallback
-      // When delegating to a subagent and that subagent is blocked on a prompt,
-      // replace the generic "Delegating work" label with a more informative one
-      // so the user understands why nothing appears to be happening.
-      if (raw === language.t("ui.sessionTurn.status.delegating")) {
-        const scoped = scopedPermissions(id)
-        if (scoped.length > 0) return language.t("ui.sessionTurn.status.delegatingWaitingPermission")
-        const scopedQ = scopedQuestions(id)
-        if (scopedQ.length > 0) return language.t("ui.sessionTurn.status.delegatingWaitingQuestion")
-      }
-      return raw
-    }
-    return thinking
+    const reply = msgs.findLast((msg, i) => i > activeIdx && msg.role === "assistant")
+    const part = reply && getParts(reply.id).at(-1)
+    if (!part) return thinking
+    const raw = computeStatus(part, language.t) ?? language.t("ui.sessionTurn.status.consideringNextSteps")
+    if (raw !== language.t("ui.sessionTurn.status.delegating")) return raw
+    if (scopedPermissions(id).length) return language.t("ui.sessionTurn.status.delegatingWaitingPermission")
+    if (scopedQuestions(id).length) return language.t("ui.sessionTurn.status.delegatingWaitingQuestion")
+    return raw
   })
 
   const modelUsage = createMemo<SessionModelUsage | undefined>(() => {
@@ -2947,6 +2937,14 @@ export const SessionProvider: ParentComponent = (props) => {
     sessionsProject,
     currentSessionID,
     currentSession,
+    executionFor: (id) =>
+      execution(
+        id ? (store.messages[id] ?? []) : [],
+        id ? store.sessions[id] : undefined,
+        id ? statusMap[id] : undefined,
+        (msg) => getParts(msg.id),
+        !!id && isSubmitting(id),
+      ),
     setCurrentSessionID,
     sessions,
     status,

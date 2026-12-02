@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "bun:test"
+import { execution } from "../../webview-ui/src/context/model-usage"
 import {
   readToolOpen,
   resetToolOpenState,
@@ -8,11 +9,46 @@ import {
 import {
   taskAutoOpen,
   taskBackground,
+  taskExecution,
   taskResult,
   taskRunning,
   taskStoredOpen,
   taskVisible,
 } from "../../webview-ui/src/components/chat/task-tool-state"
+
+describe("parent task card execution details", () => {
+  const input = { subagent_type: "explore", model: "requested alias", variant: "requested effort" }
+  const model = { providerID: "provider", modelID: "resolved-model" }
+  const launch = { model, variant: "high" }
+
+  it("uses resolved launch metadata without loading the child transcript", () => {
+    expect(taskExecution({}, input, undefined, launch)).toEqual({
+      agent: "explore",
+      model: { ...model, variant: "high" },
+    })
+    expect(taskExecution({}, input, { model }, launch).model).toEqual({ ...model, variant: undefined })
+    expect(taskExecution({}, input, {}, { model: "invalid" }).model).toBeUndefined()
+  })
+
+  it("follows the child's session and then its latest turn, including a return to default effort", () => {
+    const child = { id: "child", createdAt: "", updatedAt: "", agent: "review", model: { ...model, variant: "low" } }
+    expect(taskExecution(child, input, undefined, launch)).toEqual({ agent: "review", model: child.model })
+
+    const turn = {
+      id: "turn",
+      sessionID: child.id,
+      createdAt: "",
+      role: "assistant" as const,
+      agent: "code",
+      providerID: "other",
+      modelID: "new-model",
+    }
+    expect(taskExecution(execution([turn], child), input, undefined, launch)).toEqual({
+      agent: "code",
+      model: { providerID: "other", modelID: "new-model", variant: undefined },
+    })
+  })
+})
 
 describe("completed task hydration", () => {
   beforeEach(() => resetToolOpenState())

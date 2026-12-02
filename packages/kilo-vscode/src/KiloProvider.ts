@@ -81,6 +81,7 @@ import { interceptMessage } from "./kilo-provider/git-changes-request"
 import { matchFollowup, recordFollowup, type Followup } from "./kilo-provider/followup-session"
 import { clearCommandsCache, loadCommands } from "./kilo-provider/commands"
 import { fetchMessagePage, MESSAGE_PAGE_LIMIT } from "./kilo-provider/message-page"
+import { ChildExecutions } from "./kilo-provider/child-executions"
 import { createSessionPageState, fetchSessionPage } from "./kilo-provider/session-page"
 import { editPaths } from "./kilo-provider/session-edits"
 import {
@@ -495,7 +496,10 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
   private readonly removedSessionIds = new Set<string>()
   private readonly openSessionIds = new Set<string>()
   private modelUsageSessionIds: Set<string> = new Set()
-  private syncedChildSessions: Set<string> = new Set()
+  // An adopted child routes prompts immediately; only an expanded card or
+  // inspector owns a transcript load. The token invalidates late responses.
+  private readonly syncedChildSessions = new Map<string, { hydrate: boolean }>()
+  private readonly executions = new ChildExecutions((value) => this.postMessage(value))
   private readonly inspectorSessionIds = new Set<string>()
   private readonly checkpoints = new Map<string, Promise<void>>()
   private readonly sessionCreations = new Map<string, Promise<{ sid: string; dir: string } | undefined>>()
@@ -1889,6 +1893,14 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
   ): boolean {
     if (message.type !== "syncSession" && message.type !== "unsyncSession") return false
     if (typeof message.sessionID !== "string") return true
+    if (message.scope === "execution") {
+      if (message.type === "unsyncSession") this.executions.release(message.sessionID)
+      else if (typeof message.parentSessionID === "string" && this.trackedSessionIds.has(message.parentSessionID)) {
+        const dir = this.getWorkspaceDirectory(message.parentSessionID)
+        void this.executions.watch(this.connectionState === "connected" ? this.client : null, message.sessionID, dir)
+      }
+      return true
+    }
     if (message.type === "syncSession") {
       if (message.scope === "inspector") this.inspectorSessionIds.add(message.sessionID)
       const parent = typeof message.parentSessionID === "string" ? message.parentSessionID : undefined
@@ -2129,7 +2141,13 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
           // the webview just cleaned up.
           if (event.type === "session.deleted") return true
 
-          return this.trackedSessionIds.has(sessionId)
+          return (
+            this.trackedSessionIds.has(sessionId) ||
+            this.childUpdate(event) ||
+            (event.type === "message.updated" &&
+              event.properties.info.role === "assistant" &&
+              this.executions.has(sessionId))
+          )
         },
         (payload, directory) => {
           const event = unwrapSyncEvent(payload)
@@ -2142,6 +2160,7 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
         if (this.connectionState !== state) {
           this.connectionGeneration++
           this.configBindings.clear()
+          this.executions.reconnect(state === "connected" ? this.client : null)
         }
         this.connectionState = state
         this.postConnectionState(error)
@@ -2233,6 +2252,7 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
       // provider subscribes to onStateChange(). In that case the initial
       // connected callback is missed, so run the warning check here too.
       if (this.connectionState === "connected") {
+        this.executions.reconnect(this.client)
         void this.checkConfigWarnings("init")
       }
 
@@ -2500,11 +2520,13 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
    * Handle syncing a child session (e.g. spawned by the task tool).
    * Tracks the session for SSE events and fetches its messages.
    */
-  private async handleSyncSession(sessionID: string, parentSessionID?: string): Promise<void> {
+  private async handleSyncSession(sessionID: string, parentSessionID?: string, hydrate = true): Promise<void> {
     if (!this.client) return
-    if (this.syncedChildSessions.has(sessionID)) return
+    const previous = this.syncedChildSessions.get(sessionID)
+    if (previous && (previous.hydrate || !hydrate)) return
 
-    this.syncedChildSessions.add(sessionID)
+    const token = { hydrate }
+    this.syncedChildSessions.set(sessionID, token)
     this.trackedSessionIds.add(sessionID)
 
     // Inherit the parent's worktree directory so permission responses use
@@ -2526,11 +2548,19 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
       if (project && this.opts.routeService) {
         this.owners.set(sessionID, { dir: workspaceDir, project: project.projectId })
       }
+      const revision = this.revisions.get(sessionID)
       const [info, history] = await Promise.all([
         retry(() => this.client!.session.get({ sessionID, directory: workspaceDir }, { throwOnError: true })),
-        retry(() => this.client!.session.messages({ sessionID, directory: workspaceDir }, { throwOnError: true })),
+        hydrate
+          ? retry(() => this.client!.session.messages({ sessionID, directory: workspaceDir }, { throwOnError: true }))
+          : undefined,
       ])
-      this.postMessage({ type: "sessionUpdated", session: this.sessionToWebview(info.data) })
+      if (this.syncedChildSessions.get(sessionID) !== token) return
+      if (this.revisions.get(sessionID) === revision) {
+        this.postMessage({ type: "sessionUpdated", session: this.sessionToWebview(info.data) })
+      }
+      this.recoverPendingPrompts()
+      if (!history) return
 
       const messages = history.data.map((m) => ({
         ...this.slimInfo(m.info),
@@ -2553,11 +2583,8 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
         mode: "replace",
         hasMore: false,
       })
-
-      // Recover any prompts emitted by the child before we started tracking it.
-      this.recoverPendingPrompts()
     } catch (err) {
-      this.syncedChildSessions.delete(sessionID)
+      if (this.syncedChildSessions.get(sessionID) === token) this.syncedChildSessions.delete(sessionID)
       console.error("[Kilo New] KiloProvider: Failed to sync child session:", err)
     }
   }
@@ -2722,6 +2749,7 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
    * a session the backend has already deleted.
    */
   private pruneDeletedSession(sessionID: string): void {
+    this.executions.delete(sessionID)
     this.removedSessionIds.add(sessionID)
     this.trackedSessionIds.delete(sessionID)
     this.openSessionIds.delete(sessionID)
@@ -5463,6 +5491,15 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
     }
   }
 
+  private childUpdate(event: ProviderEvent): boolean {
+    return (
+      event.type === "session.updated" &&
+      !!event.properties.info.parentID &&
+      this.trackedSessionIds.has(event.properties.info.parentID) &&
+      !this.removedSessionIds.has(event.properties.sessionID)
+    )
+  }
+
   private postModelUsageChanged(event: ProviderEvent, sessionID: string | undefined): boolean {
     if (!sessionID || this.trackedSessionIds.has(sessionID)) return false
     if (event.type === "session.created") {
@@ -5589,6 +5626,7 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
 
     if (event.type === "message.updated") {
       this.confirmations.confirm(event.properties.info.id)
+      this.executions.update(event.properties.info)
     }
 
     // session.status events pass the onEventFiltered pre-filter for all providers (see line 842),
@@ -5635,7 +5673,13 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
     // message.part.* events are always session-scoped; drop if session unknown.
     if (!sessionID && isSessionScopedPartEvent(event.type)) return
     if (this.postModelUsageChanged(event, sessionID)) return
-    if (event.type !== "session.deleted" && sessionID && !this.trackedSessionIds.has(sessionID)) return
+    if (
+      event.type !== "session.deleted" &&
+      sessionID &&
+      !this.trackedSessionIds.has(sessionID) &&
+      !this.childUpdate(event)
+    )
+      return
 
     // Streamed tool input becomes pending part updates, so a tool row shows its
     // arguments while the model still generates them.
@@ -5738,7 +5782,7 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
       const childId = childID(part)
       if (childId && !this.trackedSessionIds.has(childId)) {
         console.log("[Kilo New] KiloProvider: 🔗 Auto-adopting child session from task tool", { childId })
-        void this.handleSyncSession(childId, part.sessionID ?? sessionID)
+        void this.handleSyncSession(childId, part.sessionID ?? sessionID, false)
       }
     }
 
@@ -6423,6 +6467,7 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
     this.removedSessionIds.clear()
     this.openSessionIds.clear()
     this.syncedChildSessions.clear()
+    this.executions.clear()
     this.inspectorSessionIds.clear()
     this.draftSessions.clear()
     this.sessionDirectories.clear()

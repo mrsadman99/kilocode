@@ -6,14 +6,23 @@ export const MESSAGE_PAGE_LIMIT = 80
 // Bound assistant-boundary backfill so corrupt histories cannot load an entire session.
 const FILL_LIMIT = 2
 
+type Item = { info: { id: string; time: { created: number } } }
+
 /**
  * Build the same base64url-encoded cursor format the server emits so a
  * synthesized cursor round-trips through `session.messages({ before })`.
  * Server contract: `{ id, time }` JSON → base64url. See MessageV2.cursor.
  */
-function synthesizeCursor(oldest: { info: { id: string; time: { created: number } } }): string {
+function synthesizeCursor(oldest: Item): string {
   const payload = JSON.stringify({ id: oldest.info.id, time: oldest.info.time.created })
   return Buffer.from(payload, "utf8").toString("base64url")
+}
+
+/** A proxy can strip X-Next-Cursor. Probe one more page if this one filled the requested limit. */
+export function nextCursor(items: readonly Item[], limit: number, headers?: Headers) {
+  if (limit === 0) return undefined
+  const oldest = items.at(0)
+  return headers?.get("X-Next-Cursor") ?? (oldest && items.length >= limit ? synthesizeCursor(oldest) : undefined)
 }
 
 export async function fetchMessagePage(
@@ -36,16 +45,8 @@ export async function fetchMessagePage(
         { throwOnError: true, signal: input.signal },
       ),
     )
-    // When a proxy/auth gateway strips X-Next-Cursor but the response fills
-    // the requested limit, synthesize a cursor from the oldest item so the
-    // "load earlier" path keeps working. Risk of one extra empty request is
-    // preferable to silently hiding older history. Never synthesize for
-    // full loads — those return everything by contract.
     const items = result.data
-    const header = result.response.headers.get("X-Next-Cursor")
-    const cursor = full
-      ? undefined
-      : (header ?? (items.length >= input.limit && items[0] ? synthesizeCursor(items[0]) : undefined))
+    const cursor = nextCursor(items, input.limit, result.response.headers)
     return { items, cursor }
   }
 

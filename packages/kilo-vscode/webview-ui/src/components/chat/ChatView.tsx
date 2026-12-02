@@ -20,6 +20,7 @@ import { PromptInput } from "./PromptInput"
 import type { ManagerContext } from "../../utils/shortcut-hint"
 import { PermissionDock } from "./PermissionDock"
 import { SessionDock } from "./SessionDock"
+import { WorkingIndicator } from "../shared/WorkingIndicator"
 import { StartupErrorBanner } from "./StartupErrorBanner"
 import { SessionTabStrip } from "./SessionTabStrip"
 import { useSession } from "../../context/session"
@@ -488,6 +489,18 @@ export const ChatView: Component<ChatViewProps> = (props) => {
                   manager={props.manager}
                 />
               </Show>
+            </div>
+          </Show>
+          <Show when={!ownsPrompts() && (session.status() !== "idle" || session.activityFor(id()) === "waiting")}>
+            <div class="chat-input">
+              <div class="session-working">
+                <WorkingIndicator
+                  child
+                  readonly
+                  waiting={session.activityFor(id()) === "waiting"}
+                  onScrollToBottom={scrollToBottom}
+                />
+              </div>
             </div>
           </Show>
         </div>
