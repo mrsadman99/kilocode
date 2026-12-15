@@ -9,6 +9,8 @@ export interface CommitMessageRequest {
   prompt?: string
   /** Target language for the generated commit message (e.g. "zh", "en"). Falls back to English. */
   language?: string
+  /** Session that triggered generation — service usage is attributed to it when present. */
+  sessionID?: string
 }
 
 export interface CommitMessageResponse {

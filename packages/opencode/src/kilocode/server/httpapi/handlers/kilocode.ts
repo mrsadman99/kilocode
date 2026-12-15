@@ -26,6 +26,7 @@ import { AgentManager } from "@/kilocode/agent-manager/service"
 import type { RequestID as NotebookRequestID } from "@/kilocode/notebook/protocol"
 import { Notebook } from "@/kilocode/notebook/service"
 import { ModelUsage } from "@/kilocode/session/model-usage"
+import { KiloServiceUsage } from "@/kilocode/session/service-usage"
 import * as MarketplaceApi from "@/kilocode/marketplace/api"
 import * as MarketplaceDetection from "@/kilocode/marketplace/detection"
 import * as MarketplaceInstaller from "@/kilocode/marketplace/installer"
@@ -533,6 +534,12 @@ export const kilocodeHandlers = HttpApiBuilder.group(InstanceHttpApi, "kilocode"
       return usage
     })
 
+    const sessionServiceUsage = Effect.fn("KilocodeHttpApi.sessionServiceUsage")(function* (ctx: {
+      params: { sessionID: SessionID }
+    }) {
+      return yield* KiloServiceUsage.list(ctx.params.sessionID)
+    })
+
     const backgroundJobs = Effect.fn("KilocodeHttpApi.backgroundJobs")(function* (ctx: {
       query: typeof BackgroundJobsQuery.Type
     }) {
@@ -632,6 +639,7 @@ export const kilocodeHandlers = HttpApiBuilder.group(InstanceHttpApi, "kilocode"
       .handle("agentManagerReply", agentManagerReply)
       .handle("agentManagerReject", agentManagerReject)
       .handle("sessionModelUsage", sessionModelUsage)
+      .handle("sessionServiceUsage", sessionServiceUsage)
       .handle("backgroundJobs", backgroundJobs)
       .handle("backgroundJobCancel", backgroundJobCancel)
       .handle("backgroundJobPromote", backgroundJobPromote)

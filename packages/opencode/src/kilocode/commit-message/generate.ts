@@ -214,6 +214,7 @@ export async function generateCommitMessage(request: CommitMessageRequest): Prom
           },
         ],
         sessionID: "commit-message",
+        service: { kind: "commit-message", parentSessionID: request.sessionID },
         system: [],
         retries: 3,
       },

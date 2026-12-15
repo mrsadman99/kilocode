@@ -1,0 +1,127 @@
+/* Service usage dialog — per-session service-call ledger */
+
+[data-component="service-usage"] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 320px;
+  max-width: 520px;
+  padding: 12px 14px 14px;
+  background: var(--surface-base, var(--vscode-editor-background));
+  color: var(--text-base, var(--vscode-foreground));
+}
+
+[data-component="service-usage"] [data-slot="service-usage-header"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+[data-component="service-usage"] [data-slot="service-usage-title"] {
+  font-size: var(--kilo-font-size-13);
+  font-weight: 600;
+}
+
+[data-component="service-usage"] [data-slot="service-usage-loading"] {
+  display: flex;
+  justify-content: center;
+  padding: 16px 0;
+}
+
+[data-component="service-usage"] [data-slot="service-usage-empty"] {
+  padding: 12px 0;
+  color: var(--text-weak, var(--vscode-descriptionForeground));
+  font-size: var(--kilo-font-size-12);
+}
+
+[data-component="service-usage"] [data-slot="service-usage-totals"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-weak-base, var(--vscode-panel-border));
+  border-radius: 6px;
+  background: var(--surface-raised, var(--vscode-sideBar-background));
+  font-size: var(--kilo-font-size-12);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-component="service-usage"] [data-slot="service-usage-totals"] span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+[data-component="service-usage"] [data-slot="service-usage-list"] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+[data-component="service-usage"] [data-slot="service-usage-entry"] {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid var(--border-weak-base, var(--vscode-panel-border));
+  border-radius: 6px;
+}
+
+[data-component="service-usage"] [data-slot="service-usage-entry"][data-status="error"] {
+  border-color: var(--vscode-testing-iconFailed, #f14c4c);
+}
+
+[data-component="service-usage"] [data-slot="service-usage-entry-head"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+[data-component="service-usage"] [data-slot="service-usage-kind"] {
+  font-size: var(--kilo-font-size-12);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+[data-component="service-usage"] [data-slot="service-usage-model"] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-weak, var(--vscode-descriptionForeground));
+  font-size: var(--kilo-font-size-11);
+}
+
+[data-component="service-usage"] [data-slot="service-usage-variant"] {
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1px solid var(--border-weak-base, var(--vscode-panel-border));
+  color: var(--text-weak, var(--vscode-descriptionForeground));
+  font-size: var(--kilo-font-size-10, 10px);
+  white-space: nowrap;
+}
+
+[data-component="service-usage"] [data-slot="service-usage-status"] {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--vscode-testing-iconPassed, #73c991);
+}
+
+[data-component="service-usage"] [data-slot="service-usage-status"][data-status="error"] {
+  color: var(--vscode-testing-iconFailed, #f14c4c);
+}
+
+[data-component="service-usage"] [data-slot="service-usage-meta"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-weak, var(--vscode-descriptionForeground));
+  font-size: var(--kilo-font-size-11);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

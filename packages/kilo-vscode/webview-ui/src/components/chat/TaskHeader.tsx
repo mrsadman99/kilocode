@@ -11,6 +11,7 @@
 import { Component, For, Show, createMemo, createSignal, createEffect, on, onMount, onCleanup } from "solid-js"
 import { IconButton } from "@kilocode/kilo-ui/icon-button"
 import { Tooltip } from "@kilocode/kilo-ui/tooltip"
+import { useDialog } from "@kilocode/kilo-ui/context/dialog"
 import { useSession } from "../../context/session"
 import { calcTokenUsage, collapseCostBreakdown, sessionCost } from "../../context/session-utils"
 import { useLanguage } from "../../context/language"
@@ -18,6 +19,7 @@ import { useVSCode } from "../../context/vscode"
 import { TaskTimeline } from "./TaskTimeline"
 import { ContextProgress } from "./ContextProgress"
 import { TaskUsage } from "./TaskUsage"
+import { ServiceUsageDialog } from "./ServiceUsageDialog"
 import { TranscriptSearch } from "./TranscriptSearch"
 import { useTranscriptSearch } from "../../context/transcript-search"
 import { hasModelUsage, tokenSummary } from "../../context/model-usage"
@@ -34,6 +36,13 @@ export const TaskHeader: Component<TaskHeaderProps> = (props) => {
   const session = useSession()
   const language = useLanguage()
   const search = useTranscriptSearch()
+  const dialog = useDialog()
+
+  const openServiceUsage = () => {
+    const id = session.currentSession()?.id
+    if (!id) return
+    dialog.show(() => <ServiceUsageDialog sessionID={id} />)
+  }
 
   const title = createMemo(() => session.currentSession()?.title ?? language.t("command.session.new"))
   const canRename = createMemo(() => !props.readonly && !!session.currentSession())
@@ -282,6 +291,16 @@ export const TaskHeader: Component<TaskHeaderProps> = (props) => {
                   vscode.postMessage({ type: "openPromptTimeline", sessionID: session.currentSession()?.id })
                 }
                 aria-label={language.t("promptTimeline.button.tooltip")}
+              />
+            </Tooltip>
+            <Tooltip value={language.t("serviceUsage.button.tooltip")} placement="bottom">
+              <IconButton
+                icon="wand-sparkles"
+                size="small"
+                variant="ghost"
+                disabled={!session.currentSession()}
+                onClick={openServiceUsage}
+                aria-label={language.t("serviceUsage.button.tooltip")}
               />
             </Tooltip>
           </Show>

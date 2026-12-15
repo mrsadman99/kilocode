@@ -111,6 +111,7 @@ export const generate = Effect.fn("BranchName.generate")(function* (input: {
       small: true,
       messages: [{ role: "user", content: `User messages, oldest to newest:\n\n${body}` }],
       sessionID: `branch-name:${input.sessionID}`,
+      service: { kind: "branch-name", parentSessionID: input.sessionID },
       system: [],
       retries: 1,
     }),

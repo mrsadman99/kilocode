@@ -135,6 +135,30 @@ export default {
         );
       `)
       // kilocode_change end
+      // kilocode_change start
+      yield* tx.run(`
+        CREATE TABLE \`kilo_service_usage\` (
+          \`id\` text PRIMARY KEY,
+          \`session_id\` text NOT NULL,
+          \`kind\` text NOT NULL,
+          \`provider_id\` text NOT NULL,
+          \`model_id\` text NOT NULL,
+          \`variant\` text,
+          \`steps\` integer DEFAULT 0 NOT NULL,
+          \`attempts\` integer DEFAULT 1 NOT NULL,
+          \`cost\` real DEFAULT 0 NOT NULL,
+          \`tokens_input\` integer DEFAULT 0 NOT NULL,
+          \`tokens_output\` integer DEFAULT 0 NOT NULL,
+          \`tokens_reasoning\` integer DEFAULT 0 NOT NULL,
+          \`tokens_cache_read\` integer DEFAULT 0 NOT NULL,
+          \`tokens_cache_write\` integer DEFAULT 0 NOT NULL,
+          \`status\` text DEFAULT 'completed' NOT NULL,
+          \`time_created\` integer NOT NULL,
+          \`time_completed\` integer,
+          CONSTRAINT \`fk_kilo_service_usage_session_id_session_id_fk\` FOREIGN KEY (\`session_id\`) REFERENCES \`session\`(\`id\`) ON DELETE CASCADE
+        );
+      `)
+      // kilocode_change end
       yield* tx.run(`
         CREATE TABLE \`permission\` (
           \`id\` text PRIMARY KEY,
@@ -290,6 +314,11 @@ export default {
       // kilocode_change start
       yield* tx.run(
         `CREATE UNIQUE INDEX \`kilo_board_message_board_seq_idx\` ON \`kilo_board_message\` (\`board_root_session_id\`,\`seq\`);`,
+      )
+      // kilocode_change end
+      // kilocode_change start
+      yield* tx.run(
+        `CREATE INDEX \`kilo_service_usage_session_idx\` ON \`kilo_service_usage\` (\`session_id\`,\`time_created\`);`,
       )
       // kilocode_change end
       yield* tx.run(

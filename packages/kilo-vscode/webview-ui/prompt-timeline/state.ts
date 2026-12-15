@@ -21,6 +21,8 @@ export function createTimeline() {
   const [selected, setSelected] = createSignal<string | null>(null)
   const [loading, setLoading] = createSignal(false)
   const [error, setError] = createSignal<string | null>(null)
+  // Service-call stages are noise for most reviews, so they stay hidden until toggled.
+  const [services, setServices] = createSignal(false)
 
   const run = () => runs().find((item) => item.id === selected())
   const position = () => {
@@ -30,6 +32,7 @@ export function createTimeline() {
 
   const open = (id: string) => setSelected(id)
   const back = () => setSelected(null)
+  const toggleServices = () => setServices(!services())
   const step = (dir: -1 | 1) => {
     const next = runs().at(position() + dir)
     if (next) setSelected(next.id)
@@ -83,9 +86,11 @@ export function createTimeline() {
     position,
     loading,
     error,
+    services,
     open,
     back,
     step,
+    toggleServices,
     switchSession,
     onMessage,
   }
