@@ -16,7 +16,6 @@ This page covers product telemetry shared with Kilo. [OpenTelemetry export](#opt
 | Standalone CLI | `KILO_TELEMETRY_LEVEL=off`, or `experimental.openTelemetry: false` in global Kilo config | The environment variable overrides global config. |
 | VS Code | VS Code's **Telemetry: Telemetry Level** setting: any level other than **all** | VS Code's preference overrides the CLI controls for its managed Kilo backend. |
 | Kilo Desktop | **Settings > General > Privacy > Share usage analytics and crash reports** | Desktop's preference overrides the CLI controls for its embedded Kilo service. |
-| JetBrains | Not available; see [JetBrains](#jetbrains) | Product telemetry is currently always on in the plugin. |
 
 ## VS Code
 
@@ -84,12 +83,6 @@ This preference is enabled by default and covers Desktop's product telemetry and
 To ensure every embedded service uses the new preference, finish any active work, fully quit Desktop, and reopen it after turning the toggle off. This also applies if Desktop reports an error applying the change to a running service.
 
 See [Desktop privacy settings](/docs/desktop/settings/general#privacy) for the settings location and free-model data handling.
-
-## JetBrains
-
-{% callout type="note" %}
-Product telemetry is currently always on in the JetBrains plugin. The CLI settings above and the IDE's data-sharing preferences do not turn it off.
-{% /callout %}
 
 ## Mobile
 

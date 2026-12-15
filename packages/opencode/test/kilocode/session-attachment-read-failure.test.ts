@@ -1,6 +1,6 @@
-// Pins the synthetic text the CLI persists when it cannot read an attached file. The JetBrains
+// Pins the synthetic text the CLI persists when it cannot read an attached file. The
 // client parses this exact shape to render an inline "attachment skipped" notice (see
-// `SessionModel.notice` in packages/kilo-jetbrains). The text is produced by shared upstream code,
+// text is produced by shared upstream code,
 // so an upstream rewording must fail here instead of silently hiding the notice again.
 import path from "path"
 import fs from "fs/promises"
@@ -25,7 +25,7 @@ afterAll(async () => {
   await disposeTestRuntime()
 })
 
-test("persists the read-failure text shape the JetBrains notice parser expects", async () => {
+test("persists the read-failure text shape clients parse", async () => {
   await using tmp = await tmpdir({ git: true })
   const file = path.join(tmp.path, "trace.jfr")
   await fs.writeFile(file, Buffer.from([0, 1, 2, 0, 255, 0, 3, 0, 4, 0]))
@@ -38,7 +38,7 @@ test("persists the read-failure text shape the JetBrains notice parser expects",
           const sessions = yield* Session.Service
           const prompt = yield* SessionPrompt.Service
           const session = yield* sessions.create({})
-          // The JetBrains client sends non-image files as a text/plain file reference.
+          // Editor clients send non-image files as a text/plain file reference.
           yield* prompt.prompt({
             sessionID: session.id,
             agent: "code",

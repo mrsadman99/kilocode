@@ -55,13 +55,13 @@ describe("compose", () => {
   test("records target and build provenance", () => {
     const document = bom({
       target: { platform: "linux-x64", os: "linux", arch: "x64", abi: "musl", baseline: true },
-      build: { commit: "c".repeat(40), channel: "latest", properties: { "build:tag": "jetbrains/v1.2.3" } },
+      build: { commit: "c".repeat(40), channel: "latest", properties: { "build:tag": "v1.2.3" } },
     })
     const properties = document.metadata.properties as { name: string; value: string }[]
     expect(properties).toContainEqual({ name: "kilocode:target:abi", value: "musl" })
     expect(properties).toContainEqual({ name: "kilocode:target:baseline", value: "true" })
     expect(properties).toContainEqual({ name: "kilocode:build:commit", value: "c".repeat(40) })
-    expect(properties).toContainEqual({ name: "kilocode:build:tag", value: "jetbrains/v1.2.3" })
+    expect(properties).toContainEqual({ name: "kilocode:build:tag", value: "v1.2.3" })
   })
 
   test("maps delivery onto CycloneDX scope so host-provided code is not claimed as shipped", async () => {
@@ -303,7 +303,7 @@ describe("validate", () => {
 
 describe("reconcile", () => {
   test("resolves a sibling across two independently-enriched batches", async () => {
-    // Reproduces the JetBrains shape: each platform's closure is enriched
+    // Each platform's closure is enriched
     // separately (a package's own platform variant is never in another
     // platform's closure at all, so `enrich`'s own internal reconciliation
     // sees nothing to borrow from). Only a second pass across the merged
@@ -555,8 +555,7 @@ describe("deps", () => {
     const dir = await scratch()
     try {
       // Only the host's own platform variant is installed -- the situation
-      // when one runner composes closures for every shipped target, as the
-      // JetBrains plugin does for all six CLI platforms.
+      // when one runner composes closures for every shipped target.
       await Bun.write(
         path.join(dir, "@opentui", "core-darwin-arm64", "package.json"),
         JSON.stringify({ license: "MIT", description: "Prebuilt darwin-arm64 binaries for @opentui/core" }),
@@ -855,14 +854,14 @@ describe("manifest", () => {
   test("merges a later workflow stage into an existing release manifest", () => {
     const lean: Manifest.Manifest = {
       version: "1.0.0",
-      product: "jetbrains",
+      product: "cli",
       generated: "",
       expected: 1,
       entries: [{ artifact: "lean.zip", sha256: DIGEST, sbom: "lean.zip.cdx.json" }],
     }
     const bundled: Manifest.Manifest = {
       version: "1.0.0",
-      product: "jetbrains",
+      product: "cli",
       generated: "",
       expected: 2,
       entries: [{ artifact: "bundled.zip", sha256: "b".repeat(64), sbom: "bundled.zip.cdx.json" }],

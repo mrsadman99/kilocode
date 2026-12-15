@@ -5108,7 +5108,7 @@ describe("RemoteSender slash commands", () => {
     expect(beats()).toBe(0)
   })
 
-  test.each(["vscode", "jetbrains", "desktop", "acp", "custom"])(
+  test.each(["vscode", "desktop", "acp", "custom"])(
     "set_pr_link rejects %s before validation or either callback without a heartbeat",
     async (client) => {
       for (const injected of [false, true]) {
@@ -5151,7 +5151,7 @@ describe("RemoteSender slash commands", () => {
     },
   )
 
-  test.each(["vscode", "jetbrains", "desktop", "acp", "custom"])(
+  test.each(["vscode", "desktop", "acp", "custom"])(
     "PR-link policy leaves normal remote commands functional for %s",
     async (client) => {
       process.env.KILO_CLIENT = client

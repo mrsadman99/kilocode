@@ -11,7 +11,7 @@
  *   neither and are modelled explicitly here.
  *
  * The same per-target graph is reused for the release archive, the npm binary
- * package, and the VS Code and JetBrains artifacts that embed this CLI, so one
+ * package, and the VS Code artifacts that embed this CLI, so one
  * component set cannot drift between products that ship identical bytes.
  */
 

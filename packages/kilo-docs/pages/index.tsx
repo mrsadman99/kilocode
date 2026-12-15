@@ -244,9 +244,6 @@ export default function HomePage() {
                 VS Code Extension
               </Link>
               <Link href="/code-with-ai" className="quick-link">
-                JetBrains Extension
-              </Link>
-              <Link href="/code-with-ai" className="quick-link">
                 CLI
               </Link>
             </div>

@@ -93,7 +93,6 @@ export const labels = [
   { name: "area:vscode", color: "ededed", description: "VS Code extension" },
   { name: "area:cli", color: "ededed", description: "CLI, TUI and core engine" },
   { name: "area:agent-manager", color: "ededed", description: "Agent Manager" },
-  { name: "area:jetbrains", color: "ededed", description: "JetBrains plugin" },
   { name: "area:desktop", color: "ededed", description: "Desktop and web app" },
   { name: "area:docs", color: "ededed", description: "Documentation" },
   { name: "area:gateway", color: "ededed", description: "Kilo Gateway and auth" },
@@ -110,7 +109,6 @@ const scopes: Record<string, string> = {
   tui: "area:cli",
   core: "area:cli",
   "agent-manager": "area:agent-manager",
-  jetbrains: "area:jetbrains",
   desktop: "area:desktop",
   app: "area:desktop",
   docs: "area:docs",
@@ -130,7 +128,6 @@ const paths: [string, string][] = [
   ["packages/core/", "area:cli"],
   ["packages/server/", "area:cli"],
   ["packages/tui/", "area:cli"],
-  ["packages/kilo-jetbrains/", "area:jetbrains"],
   ["packages/kilo-docs/", "area:docs"],
   ["packages/kilo-gateway/", "area:gateway"],
   ["packages/sdk/", "area:sdk"],
@@ -144,7 +141,6 @@ const components: Record<string, string> = {
   "vs code extension": "area:vscode",
   "cli / tui": "area:cli",
   "agent manager": "area:agent-manager",
-  "jetbrains plugin": "area:jetbrains",
   "desktop or web app": "area:desktop",
   documentation: "area:docs",
   "kilo gateway or account": "area:gateway",
@@ -159,7 +155,6 @@ const own = (map: Record<string, string>, key: string) => (Object.hasOwn(map, ke
 const names: [RegExp, string][] = [
   [/\bkilo desktop\b/i, "area:desktop"],
   [/\bagent manager\b/i, "area:agent-manager"],
-  [/\bjetbrains\b/i, "area:jetbrains"],
 ]
 
 export const mention = (title: string) => names.filter(([pattern]) => pattern.test(title)).map(([, tag]) => tag)

@@ -52,7 +52,6 @@ function busyKey(dir: string, name: string): string {
  * post-install prompt are all pure consumers of this service so they agree
  * on which servers need sign-in and whether one is in progress.
  *
- * Mirrors `KiloMcpAuthService` from the JetBrains plugin (packages/kilo-jetbrains).
  */
 export class McpAuthService {
   private connection: McpAuthConnection

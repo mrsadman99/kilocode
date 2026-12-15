@@ -179,7 +179,6 @@
                 kilo-bin
               ]
               ++ lib.optionals stdenv.isLinux [
-                jetbrains.jdk-21 # kilocode_change - JBR is Linux-only; keep Java 21 on all platforms above
                 libX11
                 libXext
                 libXrender

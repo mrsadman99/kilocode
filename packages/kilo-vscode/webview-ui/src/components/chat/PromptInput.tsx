@@ -427,8 +427,8 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
   }
   const [reviewComments, setReviewComments] = createSignal<ReviewCommentEntry[]>([])
   const [browsers, setBrowsers] = createSignal<BrowserReference[]>([])
-  // Large pastes collapse into a `[Pasted ~N lines]` chip, matching the CLI and
-  // JetBrains plugin. Honor the same experimental opt-out.
+  // Large pastes collapse into a `[Pasted ~N lines]` chip, matching the CLI.
+  // Honor the same experimental opt-out.
   const paste = usePasteCollapse({
     enabled: () => globalConfig()?.experimental?.disable_paste_summary !== true,
     text,
@@ -1583,7 +1583,12 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
     preEnhancePastes = paste.pastes().map((item) => item.text)
     enhanceCounter++
     setEnhancing(true)
-    vscode.postMessage({ type: "enhancePrompt", text: draft, requestId: `enhance-${draftKey()}-${enhanceCounter}` })
+    vscode.postMessage({
+      type: "enhancePrompt",
+      text: draft,
+      requestId: `enhance-${draftKey()}-${enhanceCounter}`,
+      sessionID: session.currentSessionID(),
+    })
   }
 
   const insertSpeechText = (value: string) => {

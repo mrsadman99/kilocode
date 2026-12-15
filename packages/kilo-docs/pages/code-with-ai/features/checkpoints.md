@@ -57,7 +57,7 @@ When enabled, the system automatically captures snapshots at each step of a task
 
 Session history grows over time, and a long list of old sessions gets hard to navigate. **Auto-Cleanup** removes old sessions on a schedule so you do not have to delete history by hand. It is off by default.
 
-Cleanup is a machine-wide policy, owned by the Kilo backend. When enabled, it applies to **all projects and every Kilo client on this machine** (the VS Code extension, the CLI, and JetBrains), not just the window where you turned it on.
+Cleanup is a machine-wide policy, owned by the Kilo backend. When enabled, it applies to **all projects and every Kilo client on this machine** (the VS Code extension and the CLI), not just the window where you turned it on.
 
 ### Enabling Auto-Cleanup
 

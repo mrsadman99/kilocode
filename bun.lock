@@ -373,10 +373,6 @@
         "typescript": "catalog:",
       },
     },
-    "packages/kilo-jetbrains": {
-      "name": "@kilocode/kilo-jetbrains",
-      "version": "7.8.30",
-    },
     "packages/kilo-memory": {
       "name": "@kilocode/kilo-memory",
       "version": "7.8.30",
@@ -1843,8 +1839,6 @@
     "@kilocode/kilo-i18n": ["@kilocode/kilo-i18n@workspace:packages/kilo-i18n"],
 
     "@kilocode/kilo-indexing": ["@kilocode/kilo-indexing@workspace:packages/kilo-indexing"],
-
-    "@kilocode/kilo-jetbrains": ["@kilocode/kilo-jetbrains@workspace:packages/kilo-jetbrains"],
 
     "@kilocode/kilo-memory": ["@kilocode/kilo-memory@workspace:packages/kilo-memory"],
 

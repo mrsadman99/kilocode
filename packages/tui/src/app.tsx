@@ -969,11 +969,12 @@ function App(props: { onSnapshot?: () => Promise<string[]>; pluginHost: TuiPlugi
           dialog.clear()
         },
       },
-      // kilocode_change - titled by scope. This toggles the in-memory mode that `--auto`/`--yolo`
+      // kilocode_change start - titled by scope. This toggles the in-memory mode that `--auto`/`--yolo`
       // seed, which lasts for the TUI process and survives switching sessions. It is also the only
       // way to leave that mode without restarting; Kilo's `permission.allow_everything`
       // (kilocode/cli/cmd/tui/app.tsx) saves a global rule instead. Consolidating the two is a
-      // follow-up that has to cover VS Code and JetBrains as well.
+      // follow-up that has to cover VS Code as well.
+      // kilocode_change end
       {
         name: "permission.mode",
         title:
