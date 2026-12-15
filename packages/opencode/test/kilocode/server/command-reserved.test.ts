@@ -23,7 +23,7 @@ async function json<T>(response: Response) {
   return (await response.json()) as T
 }
 
-// Every client reads these two endpoints: the TUI, the VS Code extension, and the JetBrains
+// Every client reads these two endpoints: the TUI and the VS Code extension.
 // plugin. Asserting the payloads is what proves a clash is visible in each of them rather
 // than only in the server log.
 describe("reserved command name over HTTP", () => {

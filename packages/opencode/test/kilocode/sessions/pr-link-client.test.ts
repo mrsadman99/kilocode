@@ -23,7 +23,7 @@ import { Storage } from "@/storage/storage"
 import { Process } from "@/util/process"
 import { tmpdir } from "../../fixture/fixture"
 
-const clients = ["vscode", "jetbrains", "desktop", "acp", "run", "unknown"]
+const clients = ["vscode", "desktop", "acp", "run", "unknown"]
 const branch = "feature/pr-client"
 const record: SessionPrLink = {
   link: { platform: "github", prUrl: "https://github.com/owner/repo/pull/7", prNumber: 7 },

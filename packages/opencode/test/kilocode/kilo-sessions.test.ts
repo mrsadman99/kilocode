@@ -2020,7 +2020,7 @@ describe("KiloSessions PR link (per-session hard evidence)", () => {
     })
   }, 30000)
 
-  test.each(["vscode", "jetbrains", "desktop", "acp", "custom"])(
+  test.each(["vscode", "desktop", "acp", "custom"])(
     "%s keeps normal ingestion and heartbeats without activating PR links",
     async (client) => {
       process.env.KILO_CLIENT = client

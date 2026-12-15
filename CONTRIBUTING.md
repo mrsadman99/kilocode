@@ -19,28 +19,6 @@ The Kilo Community is [on Discord](https://kilo.ai/discord).
 ## Prerequisites
 
 - **Bun `1.4.4`** - The exact official npm package is required for all packages. Install it as shown below.
-- **Java 21** — required by the JetBrains plugin. The root `bun turbo typecheck` and `bun turbo test:ci` commands include `@kilocode/kilo-jetbrains` and will fail without Java 21.
-
-  The preferred way to install Java is via [SDKMAN](https://sdkman.io/install):
-
-  ```bash
-  # Install SDKMAN (if not already installed)
-  curl -s "https://get.sdkman.io" | bash
-
-  # Install and activate Java 21 (Eclipse Temurin)
-  sdk install java 21-tem
-  sdk use java 21-tem
-
-  # Verify
-  java -version
-  ```
-
-  If you don't plan to work on the JetBrains plugin, you can still run non-JetBrains checks directly:
-
-  ```bash
-  bun turbo typecheck --filter=!@kilocode/kilo-jetbrains
-  ```
-
 Use Node.js 24.22.1 or newer with npm from a trusted source to install the pinned Bun release:
 
 ```bash
@@ -142,25 +120,6 @@ The isolated modes are for testing the extension without touching your primary V
 ```bash
 bun run extension:isolated -- ../sample-project
 bun run extension:isolated:clean -- ../sample-project
-```
-
-### Developing the JetBrains Plugin
-
-Requires Java 21 (see [Prerequisites](#prerequisites)). From `packages/kilo-jetbrains/`:
-
-```bash
-./gradlew typecheck    # Compile-check all Kotlin sources
-./gradlew test         # Run all tests (backend + frontend)
-./gradlew --no-configuration-cache runIdeSplitMode  # Launch local split-mode sandbox; backend downloads the pinned CLI
-```
-
-Use `./gradlew runIde` only for a monolithic sandbox. JetBrains dev runs do not build or bundle CLI binaries; the backend downloads the pinned release at connect time.
-
-Or via the root turbo filter to run only JetBrains checks from the repo root:
-
-```bash
-bun turbo typecheck --filter=@kilocode/kilo-jetbrains
-bun turbo test:ci --filter=@kilocode/kilo-jetbrains
 ```
 
 ### Running against a different directory

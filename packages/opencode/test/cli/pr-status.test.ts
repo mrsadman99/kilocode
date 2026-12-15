@@ -227,7 +227,7 @@ describe("non-CLI PR-link commands", () => {
     writeSpy.mockClear()
   })
 
-  test.each(["vscode", "jetbrains", "desktop", "acp", "custom"])(
+  test.each(["vscode", "desktop", "acp", "custom"])(
     "%s rejects link, unlink, and status before validation, storage, or git work",
     async (client) => {
       process.env.KILO_CLIENT = client

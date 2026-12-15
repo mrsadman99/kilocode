@@ -1006,8 +1006,7 @@ body.vscode-reduce-motion .prompt-action {
 }
 
 /* Overlaid in the top-right corner of the text input, above the typed text,
-   matching the JetBrains session-issues icon's placement over the editor
-   rather than in the bottom toolbar row. The top inset matches the typed
+   placed over the editor rather than in the bottom toolbar row. The top inset matches the typed
    text's own top padding (.prompt-input-highlight-overlay); the right inset
    matches the bottom toolbar's padding (.prompt-input-hint) so the icon lines
    up with the toolbar's rightmost control. */

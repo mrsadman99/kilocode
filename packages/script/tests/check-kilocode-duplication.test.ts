@@ -148,7 +148,7 @@ test(
 )
 
 test(
-  "includes new Kilo packages without counting JetBrains, upstream, generated, locale or fixture files",
+  "includes new Kilo packages without counting upstream, generated, locale or fixture files",
   async () => {
     await fixture(
       {
@@ -161,8 +161,6 @@ test(
         "packages/kilo-example/src/copy.d.ts": source,
         "packages/kilo-i18n/src/en.ts": source,
         "packages/kilo-docs/src/copy.ts": source,
-        "packages/kilo-jetbrains/src/first.ts": source,
-        "packages/kilo-jetbrains/src/second.tsx": source,
         "packages/kilo-vscode/src/services/autocomplete/continuedev/copy.ts": source,
       },
       async (root) => {

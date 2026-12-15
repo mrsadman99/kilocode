@@ -8,7 +8,7 @@ sidebar_label: Nebius Token Factory
 
 Nebius Token Factory provides inference for a wide range of models on Nebius infrastructure. You can connect it to Kilo Code three ways:
 
-1. **Locally** — add your own API key in the VS Code extension, JetBrains plugin, or CLI.
+1. **Locally** — add your own API key in the VS Code extension or CLI.
 2. **In Kilo Cloud** — store the key as a BYOK key so Cloud Agents and your team can use it.
 3. **Org-wide via Kilo Gateway** — let organization owners control which Nebius models and regions your team can use.
 
@@ -17,7 +17,7 @@ Nebius Token Factory provides inference for a wide range of models on Nebius inf
 ## Prerequisites
 
 - A [Nebius Token Factory](https://nebius.com/) API key
-- Kilo Code installed: the [VS Code extension](/docs/code-with-ai/platforms/vscode), [JetBrains plugin](/docs/code-with-ai/platforms/jetbrains), or [CLI](/docs/code-with-ai/platforms/cli)
+- Kilo Code installed: the [VS Code extension](/docs/code-with-ai/platforms/vscode) or [CLI](/docs/code-with-ai/platforms/cli)
 
 ## Getting an API Key
 
@@ -39,13 +39,6 @@ Nebius Token Factory provides inference for a wide range of models on Nebius inf
 {% image src="/docs/img/nebius/vscode-api-key.jpg" alt="VS Code dialog to enter the Nebius Token Factory API key" width="600" caption="Set your API key for the Nebius Token Factory" /%}
 
 The extension stores this in your `kilo.json` config file. You can also edit the config file directly — see the **CLI** tab for the file format.
-
-{% /tab %}
-{% tab label="JetBrains" %}
-
-1. Open **Settings** and go to **Kilo Code > Providers**.
-2. Find **Nebius Token Factory** in the **All providers** list, or use the filter box.
-3. Click **Connect** and paste your API key.
 
 {% /tab %}
 {% tab label="CLI" %}

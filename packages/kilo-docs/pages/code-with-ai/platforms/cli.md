@@ -74,7 +74,7 @@ Or use npm:
 For detailed help on every command and subcommand, see the [CLI Command Reference](/docs/code-with-ai/platforms/cli-reference).
 
 {% callout type="warning" title="Kilo Console is deprecated" %}
-The `kilo console` command and its browser interface are deprecated and will be removed in a future release. Use the CLI TUI, VS Code extension, or JetBrains plugin to run sessions. Use the CLI slash commands, other extensions, or edit Kilo configuration files directly to manage settings.
+The `kilo console` command and its browser interface are deprecated and will be removed in a future release. Use the CLI TUI or VS Code extension to run sessions. Use the CLI slash commands, other extensions, or edit Kilo configuration files directly to manage settings.
 {% /callout %}
 
 ### Global Options

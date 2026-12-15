@@ -12,10 +12,9 @@ interface Props {
 /**
  * Warning icon overlaid in the top-right corner of the prompt text input when
  * the current session has one or more actionable issues (currently: MCP
- * servers that need sign-in) — matching the JetBrains session-issues icon's
- * placement over the editor rather than in the bottom toolbar row. Hidden
- * whenever there are no issues — that is the only hide condition, matching
- * the JetBrains session-issues menu this mirrors.
+ * servers that need sign-in) — placed over the editor rather than in the
+ * bottom toolbar row. Hidden whenever there are no issues — that is the only
+ * hide condition.
  *
  * Rendered as a single-level menu styled with VS Code's native menu tokens:
  * each issue contributes a group label followed by its actions, divided from
