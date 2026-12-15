@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import type { WebviewMessage } from "../webview-ui/src/types/messages"
 
 /**
  * The row above the composer swaps the working indicator for the session
@@ -166,7 +167,7 @@ for (const width of [340, 532, 720, 1400]) {
 
     const actions = page.locator(".session-actions-row")
     const goal = actions.locator(".session-goal-action")
-    const status = page.getByRole("img", { name: "Goal: Active" })
+    const status = page.getByRole("button", { name: "Goal: Active", exact: true })
     await expect(goal).toBeVisible()
     await expect(goal.locator("svg").first()).toHaveAttribute("viewBox", "0 0 20 20")
     await expect(goal.locator("svg").first().locator("circle")).toHaveCount(3)
@@ -250,7 +251,7 @@ test("goal label fits the remaining space and recovers after compaction", async 
   await page.setViewportSize({ width: 380, height: 640 })
   await page.getByTestId("toggle-goal").click()
   await page.getByTestId("toggle-busy").click()
-  const status = page.getByRole("img", { name: "Goal: Active" })
+  const status = page.getByRole("button", { name: "Goal: Active", exact: true })
   const label = status.locator(".session-goal-status-label")
   await expect(status.locator(".session-goal-status-content")).not.toHaveAttribute("data-compact")
   await expect(label).toBeVisible()
@@ -281,6 +282,61 @@ test("goal label fits the remaining space and recovers after compaction", async 
   await expect(status).toBeVisible()
   await expect(status.locator(".session-goal-status-content")).not.toHaveAttribute("data-compact")
   await expect(label).toBeVisible()
+})
+
+test("goal badge previews on hover and stays pinned until closed", async ({ page }) => {
+  const calls: WebviewMessage[] = []
+  await page.exposeFunction("record", (message: WebviewMessage) => calls.push(message))
+  await page.addInitScript(() => {
+    const record = (window as unknown as { record: (message: WebviewMessage) => void }).record
+    Object.defineProperty(window, "acquireVsCodeApi", {
+      value: () => ({
+        getState: () => undefined,
+        setState: () => {},
+        postMessage: (message: WebviewMessage) => record(message),
+      }),
+    })
+  })
+  await openStory(page)
+  await page.getByTestId("toggle-goal").click()
+  await page.getByTestId("toggle-busy").click()
+
+  const status = page.getByRole("button", { name: "Goal: Active", exact: true })
+  const tooltip = page.getByRole("tooltip")
+  const panel = page.getByRole("dialog", { name: "Goal: Active", exact: true })
+  const outside = page.getByTestId("next-status")
+  await expect(status).toHaveAttribute("aria-expanded", "false")
+  await expect(panel).toBeHidden()
+
+  await status.hover()
+  await expect(tooltip).toContainText("Keep the session controls available")
+  await expect(status).toHaveAttribute("aria-expanded", "false")
+  await expect(panel).toBeHidden()
+  await outside.hover()
+  await expect(tooltip).toBeHidden()
+
+  // Clicking while the hover preview is visible pins it rather than toggling it closed.
+  await status.hover()
+  await expect(tooltip).toBeVisible()
+  await status.click()
+  await outside.hover()
+  await expect(status).toHaveAttribute("aria-expanded", "true")
+  await expect(panel).toBeVisible()
+  await expect(panel).toContainText("Keep the session controls available")
+
+  await outside.click()
+  await expect(status).toHaveAttribute("aria-expanded", "true")
+  await expect(panel).toBeVisible()
+
+  await panel.getByRole("button", { name: "Close", exact: true }).click()
+  await expect(status).toHaveAttribute("aria-expanded", "false")
+  await expect(panel).toBeHidden()
+
+  await status.click()
+  await panel.getByRole("button", { name: "Open in new VS Code window", exact: true }).click()
+  await expect
+    .poll(() => calls.filter((message) => message.type === "openGoalWindow"))
+    .toEqual([{ type: "openGoalWindow", content: "Goal: Active\n\nKeep the session controls available" }])
 })
 
 test("the counter keeps its width as it ticks", async ({ page }) => {

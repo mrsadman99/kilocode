@@ -830,6 +830,7 @@ export const dict = {
   "session.outcome.error": "Échec du tour",
   "session.outcome.finish": "Motif de fin : {{reason}}",
   "session.goal.label": "Objectif",
+  "session.goal.openWindow": "Ouvrir dans une nouvelle fenêtre VS Code",
   "prompt.goal.set": "Définir un objectif",
   "prompt.goal.start": "Démarrer l'objectif",
   "session.goal.active": "Actif",

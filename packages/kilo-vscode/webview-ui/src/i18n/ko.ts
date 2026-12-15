@@ -809,6 +809,7 @@ export const dict = {
   "session.outcome.error": "턴이 실패했습니다",
   "session.outcome.finish": "종료 이유: {{reason}}",
   "session.goal.label": "목표",
+  "session.goal.openWindow": "새 VS Code 창에서 열기",
   "prompt.goal.set": "목표 설정",
   "prompt.goal.start": "목표 시작",
   "session.goal.active": "활성",

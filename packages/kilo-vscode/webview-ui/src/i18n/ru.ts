@@ -815,6 +815,7 @@ export const dict = {
   "session.outcome.error": "Раунд завершился с ошибкой",
   "session.outcome.finish": "Причина завершения: {{reason}}",
   "session.goal.label": "Цель",
+  "session.goal.openWindow": "Открыть в новом окне VS Code",
   "prompt.goal.set": "Задать цель",
   "prompt.goal.start": "Начать работу над целью",
   "session.goal.active": "Активна",

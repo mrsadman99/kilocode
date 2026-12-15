@@ -804,6 +804,7 @@ export const dict = {
   "session.outcome.error": "Beurt mislukt",
   "session.outcome.finish": "Voltooiingsreden: {{reason}}",
   "session.goal.label": "Doel",
+  "session.goal.openWindow": "Openen in een nieuw VS Code-venster",
   "prompt.goal.set": "Doel instellen",
   "prompt.goal.start": "Doel starten",
   "session.goal.active": "Actief",

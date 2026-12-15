@@ -816,6 +816,7 @@ export const dict = {
   "session.outcome.error": "Potez nije uspio",
   "session.outcome.finish": "Razlog završetka: {{reason}}",
   "session.goal.label": "Cilj",
+  "session.goal.openWindow": "Otvori u novom prozoru VS Codea",
   "prompt.goal.set": "Postavi cilj",
   "prompt.goal.start": "Pokreni cilj",
   "session.goal.active": "Aktivan",

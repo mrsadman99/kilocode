@@ -743,6 +743,7 @@ export const dict = {
   "session.outcome.error": "回合失敗",
   "session.outcome.finish": "結束原因：{{reason}}",
   "session.goal.label": "目標",
+  "session.goal.openWindow": "在新的 VS Code 視窗中開啟",
   "prompt.goal.set": "設定目標",
   "prompt.goal.start": "開始目標",
   "session.goal.active": "執行中",

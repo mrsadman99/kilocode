@@ -804,6 +804,7 @@ export const dict = {
   "session.outcome.error": "Tur başarısız oldu",
   "session.outcome.finish": "Bitiş nedeni: {{reason}}",
   "session.goal.label": "Hedef",
+  "session.goal.openWindow": "Yeni VS Code penceresinde aç",
   "prompt.goal.set": "Hedef belirle",
   "prompt.goal.start": "Hedefi başlat",
   "session.goal.active": "Etkin",

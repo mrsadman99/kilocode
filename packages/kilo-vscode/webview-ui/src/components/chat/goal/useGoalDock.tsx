@@ -4,10 +4,13 @@ import { Show, createEffect, createSignal, onCleanup, type Accessor } from "soli
 import { Button } from "@kilocode/kilo-ui/button"
 import { DropdownMenu } from "@kilocode/kilo-ui/dropdown-menu"
 import { Icon } from "@kilocode/kilo-ui/icon"
+import { IconButton } from "@kilocode/kilo-ui/icon-button"
+import { PopoverPrimitive as Popover } from "@kilocode/kilo-ui/popover"
 import { Tooltip } from "@kilocode/kilo-ui/tooltip"
 import { useSession } from "../../../context/session"
 import { useLanguage } from "../../../context/language"
 import { useServer } from "../../../context/server"
+import { useVSCode } from "../../../context/vscode"
 
 interface GoalDockProps {
   actions: Accessor<boolean>
@@ -21,12 +24,20 @@ export function useGoalDock(props: GoalDockProps) {
   const session = useSession()
   const language = useLanguage()
   const server = useServer()
+  const vscode = useVSCode()
   const goal = () => session.currentSession()?.goal
   const working = props.working
   const actions = props.actions
   const status = () => goal()?.status ?? (goal()?.active ? "active" : "paused")
   const label = () => `${language.t("session.goal.label")}: ${language.t(`session.goal.${status()}`)}`
+  const detach = () =>
+    vscode.postMessage({
+      type: "openGoalWindow",
+      content: [label(), goal()?.text, goal()?.reason].filter(Boolean).join("\n\n"),
+    })
   const [open, setOpen] = createSignal(false)
+  const [pinned, pin] = createSignal<string>()
+  const [preview, setPreview] = createSignal(false)
   const [row, setRow] = createSignal<HTMLDivElement>()
   const [lane, setLane] = createSignal<HTMLDivElement>()
   const [badge, setBadge] = createSignal<HTMLSpanElement>()
@@ -38,12 +49,7 @@ export function useGoalDock(props: GoalDockProps) {
   })
 
   createEffect(() => {
-    const trigger = badge()?.closest('[data-component="tooltip-trigger"]')
-    if (!(trigger instanceof HTMLElement)) return
-    trigger.tabIndex = 0
-    trigger.setAttribute("role", "img")
-    trigger.setAttribute("aria-label", label())
-    trigger.setAttribute("aria-description", goal()?.text ?? "")
+    if (!working() || !goal()?.active || session.currentSession()?.id !== pinned()) pin(undefined)
   })
 
   createEffect(() => {
@@ -122,6 +128,10 @@ export function useGoalDock(props: GoalDockProps) {
                   <div class="session-goal-menu-title">{goal().reason}</div>
                 </Show>
                 <DropdownMenu.Separator />
+                <DropdownMenu.Item onSelect={detach}>
+                  <Icon name="external-link" size="small" />
+                  <DropdownMenu.ItemLabel>{language.t("session.goal.openWindow")}</DropdownMenu.ItemLabel>
+                </DropdownMenu.Item>
                 <DropdownMenu.Item
                   disabled={props.readonly || !actions() || !server.isConnected()}
                   onSelect={() => session.sendCommand("goal", goal().active ? "pause" : "resume")}
@@ -159,18 +169,66 @@ export function useGoalDock(props: GoalDockProps) {
     running: () => working() && goal()?.active,
     status: () => (
       <Show when={working() && goal()?.active}>
-        <Tooltip class="session-goal-status" value={detail()} placement="top">
-          <span
-            class="session-goal-status-content"
-            ref={setBadge}
-            data-compact={(props.compact?.() ?? compact()) ? "" : undefined}
-          >
-            <Icon name="target" size="small" />
-            <span class="session-goal-status-label" ref={setText} aria-hidden="true">
-              {label()}
-            </span>
-          </span>
-        </Tooltip>
+        <Popover
+          open={!!pinned()}
+          onOpenChange={(next) => next && pin(session.currentSession()?.id)}
+          modal={false}
+          placement="top-end"
+          gutter={6}
+        >
+          <Tooltip class="session-goal-status" value={detail()} placement="top" forceOpen={preview() && !pinned()}>
+            <Popover.Trigger
+              class="session-goal-trigger"
+              aria-label={label()}
+              aria-description={goal()?.text}
+              onFocus={(event) =>
+                setPreview(
+                  event.currentTarget.matches(":focus-visible") &&
+                    !(event.relatedTarget instanceof Element && event.relatedTarget.closest(".session-goal-panel")),
+                )
+              }
+              onBlur={() => setPreview(false)}
+            >
+              <span
+                class="session-goal-status-content"
+                ref={setBadge}
+                data-compact={(props.compact?.() ?? compact()) ? "" : undefined}
+              >
+                <Icon name="target" size="small" />
+                <span class="session-goal-status-label" ref={setText} aria-hidden="true">
+                  {label()}
+                </span>
+              </span>
+            </Popover.Trigger>
+          </Tooltip>
+          <Popover.Portal>
+            <Popover.Content
+              data-component="popover-content"
+              class="session-goal-panel"
+              aria-label={label()}
+              onInteractOutside={(event) => event.preventDefault()}
+            >
+              <div class="session-goal-panel-body">
+                <div class="session-goal-panel-header">
+                  <strong>{label()}</strong>
+                  <IconButton
+                    icon="close"
+                    variant="ghost"
+                    aria-label={language.t("common.close")}
+                    onClick={() => pin(undefined)}
+                  />
+                </div>
+                <div class="session-goal-panel-text">
+                  <div>{goal()?.text}</div>
+                  <Show when={goal()?.reason}>{(reason) => <p>{reason()}</p>}</Show>
+                </div>
+                <Button variant="secondary" size="small" onClick={detach}>
+                  {language.t("session.goal.openWindow")}
+                </Button>
+              </div>
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover>
       </Show>
     ),
   }
