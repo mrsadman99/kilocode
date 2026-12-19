@@ -49,6 +49,26 @@ describe("wrapFirstByte", () => {
     expect((ctl.signal.reason as Error).message).toContain("no response data within 100ms")
   })
 
+  test("swallows a rejecting reader.cancel on timeout (Bun 1.4)", async () => {
+    const ctl = new AbortController()
+    // Bun 1.4 can reject reader.cancel() while a read is pending; the timeout
+    // path must not turn that cleanup rejection into an unhandled rejection.
+    const body = new ReadableStream<Uint8Array>({
+      cancel() {
+        return Promise.reject(new Error("cancel rejected"))
+      },
+    })
+    const res = wrapFirstByte(sse(body), 50, ctl)
+
+    const unhandled: unknown[] = []
+    const onUnhandled = (err: unknown) => unhandled.push(err)
+    process.on("unhandledRejection", onUnhandled)
+    await expect(drain(res)).rejects.toBeInstanceOf(ProviderError.ResponseStreamError)
+    await Bun.sleep(50)
+    process.off("unhandledRejection", onUnhandled)
+    expect(unhandled).toEqual([])
+  })
+
   test("stays a passthrough once the first byte arrived, even if the stream then stalls", async () => {
     const ctl = new AbortController()
     const res = wrapFirstByte(sse(stalling("data: hello\n\n")), 100, ctl)

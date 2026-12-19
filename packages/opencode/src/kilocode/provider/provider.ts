@@ -400,7 +400,7 @@ export function wrapFirstByte(res: Response, ms: number, ctl: AbortController) {
         const id = setTimeout(() => {
           const err = new ProviderError.ResponseStreamError(`Provider sent no response data within ${ms}ms`)
           ctl.abort(err)
-          void reader.cancel(err)
+          void reader.cancel(err).catch(() => undefined) // handle Bun 1.4 cancellation rejection, as in wrapSSE
           reject(err)
         }, ms)
 
