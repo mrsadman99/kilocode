@@ -236,6 +236,8 @@ import type {
   KilocodeSessionImportSessionResponses,
   KilocodeSessionModelUsageErrors,
   KilocodeSessionModelUsageResponses,
+  KilocodeSessionServiceUsageErrors,
+  KilocodeSessionServiceUsageResponses,
   KilocodeSnapshotPrepareErrors,
   KilocodeSnapshotPrepareResponses,
   KilocodeTeardownWorktreeErrors,
@@ -6713,6 +6715,7 @@ export class CommitMessage extends HeyApiClient {
       selectedFiles?: Array<string>
       previousMessage?: string
       language?: string
+      sessionID?: string
     },
     options?: Options<never, ThrowOnError>,
   ) {
@@ -6727,6 +6730,7 @@ export class CommitMessage extends HeyApiClient {
             { in: "body", key: "selectedFiles" },
             { in: "body", key: "previousMessage" },
             { in: "body", key: "language" },
+            { in: "body", key: "sessionID" },
           ],
         },
       ],
@@ -6795,6 +6799,7 @@ export class EnhancePrompt extends HeyApiClient {
       directory?: string
       workspace?: string
       text: string
+      sessionID?: string
     },
     options?: Options<never, ThrowOnError>,
   ) {
@@ -6806,6 +6811,7 @@ export class EnhancePrompt extends HeyApiClient {
             { in: "query", key: "directory" },
             { in: "query", key: "workspace" },
             { in: "body", key: "text" },
+            { in: "body", key: "sessionID" },
           ],
         },
       ],
@@ -9054,6 +9060,42 @@ export class Kilocode extends HeyApiClient {
       ThrowOnError
     >({
       url: "/session/{sessionID}/model-usage",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Get session service usage
+   *
+   * List the service LLM calls (title, branch name, commit message, enhance prompt, plan followup) attributed to a session, with per-call model, tokens, and cost.
+   */
+  public sessionServiceUsage<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<
+      KilocodeSessionServiceUsageResponses,
+      KilocodeSessionServiceUsageErrors,
+      ThrowOnError
+    >({
+      url: "/session/{sessionID}/service-usage",
       ...options,
       ...params,
     })

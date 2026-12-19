@@ -92,7 +92,7 @@ describe("stale-alerts check", () => {
   })
 
   test("skips other ecosystems and manifests without a known lockfile", () => {
-    expect(check(alert("okhttp", "< 5", "packages/kilo-jetbrains/build.gradle.kts", "maven"), read)).toBeUndefined()
+    expect(check(alert("okhttp", "< 5", "packages/other/build.gradle.kts", "maven"), read)).toBeUndefined()
     const only = (path: string) => (path === "other/package.json" ? "{}" : undefined)
     expect(check(alert("lodash", "< 5", "other/package.json"), only)).toBeUndefined()
   })

@@ -9,7 +9,7 @@ import { Spinner } from "@kilocode/kilo-ui/spinner"
 import { useVSCode } from "../src/context/vscode"
 import { useLanguage } from "../src/context/language"
 import { localeToBcp47 } from "../src/context/language-utils"
-import type { Run, Stage, StageStatus } from "../../src/prompt-timeline/runs"
+import { visibleStages, type Run, type Stage, type StageStatus } from "../../src/prompt-timeline/runs"
 import type { createTimeline } from "./state"
 
 function duration(ms: number | undefined): string | undefined {
@@ -58,11 +58,15 @@ const StageRow: Component<{
         <Show when={props.stage.subtitle}>
           <span data-slot="pt-stage-subtitle">{props.stage.subtitle}</span>
         </Show>
+        <Show when={props.stage.model?.variant}>
+          {(variant) => <span data-slot="pt-stage-variant">{variant()}</span>}
+        </Show>
         <span data-slot="pt-stage-meta">
           <Show when={duration(props.stage.duration)}>{(ms) => <span data-slot="pt-stage-duration">{ms()}</span>}</Show>
           <Show when={props.stage.tokens}>
             {(tk) => <span data-slot="pt-stage-tokens">{count(tk().input + tk().output)} tok</span>}
           </Show>
+          <Show when={props.stage.cost}>{(value) => <span data-slot="pt-stage-cost">{cost(value())}</span>}</Show>
           <StatusMark status={props.stage.status} label={props.label(props.stage.status)} />
         </span>
       </div>
@@ -93,18 +97,34 @@ export const TimelinePanel: Component<{ state: ReturnType<typeof createTimeline>
     if (stage.kind === "reasoning") return t("promptTimeline.reasoning")
     if (stage.kind === "response") return t("promptTimeline.response")
     if (stage.kind === "compaction") return t("promptTimeline.compaction")
+    if (stage.kind === "service") return `${t("promptTimeline.service")} · ${serviceKind(stage.title)}`
     return stage.title
   }
 
-  const runMeta = (run: Run) =>
-    [
-      `${run.stages.length} ${plural("promptTimeline.stages", run.stages.length)}`,
+  const serviceKindKeys: Record<string, string> = {
+    title: "promptTimeline.serviceKind.title",
+    "branch-name": "promptTimeline.serviceKind.branchName",
+    "commit-message": "promptTimeline.serviceKind.commitMessage",
+    "enhance-prompt": "promptTimeline.serviceKind.enhancePrompt",
+    "project-copy": "promptTimeline.serviceKind.projectCopy",
+    "plan-followup": "promptTimeline.serviceKind.planFollowup",
+  }
+  const serviceKind = (kind: string) => {
+    const key = serviceKindKeys[kind]
+    return key ? t(key) : kind
+  }
+
+  const runMeta = (run: Run) => {
+    const stages = visibleStages(run, state.services())
+    return [
+      `${stages.length} ${plural("promptTimeline.stages", stages.length)}`,
       `${run.tools} ${plural("promptTimeline.tools", run.tools)}`,
       duration(run.duration),
       cost(run.cost),
     ]
       .filter(Boolean)
       .join(" · ")
+  }
 
   const select = (id: string | undefined) => {
     if (!id) return
@@ -161,6 +181,17 @@ export const TimelinePanel: Component<{ state: ReturnType<typeof createTimeline>
             />
           </Tooltip>
         </Show>
+        <Tooltip value={t("promptTimeline.toggleServices")} placement="bottom">
+          <IconButton
+            icon="wand-sparkles"
+            size="small"
+            variant="ghost"
+            data-active={state.services() ? "" : undefined}
+            onClick={state.toggleServices}
+            aria-label={t("promptTimeline.toggleServices")}
+            aria-pressed={state.services()}
+          />
+        </Tooltip>
         <Tooltip value={t("promptTimeline.refresh")} placement="bottom">
           <IconButton
             icon="reset"
@@ -240,7 +271,7 @@ export const TimelinePanel: Component<{ state: ReturnType<typeof createTimeline>
                   <div data-slot="pt-run-meta">{runMeta(run())}</div>
                 </div>
                 <ol data-slot="pt-timeline">
-                  <For each={run().stages}>
+                  <For each={visibleStages(run(), state.services())}>
                     {(stage) => (
                       <StageRow
                         stage={{ ...stage, title: stageTitle(stage) }}

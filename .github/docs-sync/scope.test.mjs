@@ -43,7 +43,7 @@ test("the docs-sync surface files are still present", () => {
   }
   const map = JSON.parse(read(".github/docs-sync/surfaces.json"))
   const names = (map.surfaces ?? []).map((s) => s.name)
-  for (const name of ["cli", "vscode", "jetbrains", "gateway", "web"]) {
+  for (const name of ["cli", "vscode", "gateway", "web"]) {
     assert.ok(names.includes(name), `surface map must still enumerate ${name}`)
   }
   assert.equal(map.other?.name, "other")

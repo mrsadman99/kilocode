@@ -127,6 +127,12 @@ export function handleEditorAction(
     if (message.content) openContent(message.content, message.language)
     return true
   }
+  if (message.type === "openGoalWindow") {
+    void openGoalWindow(message.content).catch((err) =>
+      console.error("[Kilo New] KiloProvider: Failed to open goal window:", err),
+    )
+    return true
+  }
   if (message.type === "validateFiles") {
     const id = message.id
     const paths = message.paths
@@ -160,6 +166,13 @@ export function handleEditorAction(
     return true
   }
   return false
+}
+
+async function openGoalWindow(content: unknown): Promise<void> {
+  if (typeof content !== "string") return
+  const doc = await vscode.workspace.openTextDocument({ content, language: "plaintext" })
+  await vscode.window.showTextDocument(doc, { preview: false, preserveFocus: false })
+  await vscode.commands.executeCommand("workbench.action.moveEditorToNewWindow", doc.uri)
 }
 
 function openContent(content: string, language?: string): void {

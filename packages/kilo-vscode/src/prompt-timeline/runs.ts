@@ -31,6 +31,14 @@ export type StageKind =
   | "subtask"
   | "agent"
   | "patch"
+  | "service"
+
+/** Model selection behind a stage, rendered like the multi-agent model+effort display. */
+export interface StageModel {
+  providerID: string
+  modelID: string
+  variant?: string
+}
 
 export interface Stage {
   id: string
@@ -46,6 +54,22 @@ export interface Stage {
   duration?: number
   tokens?: { input: number; output: number }
   cost?: number
+  model?: StageModel
+}
+
+/** One service-call ledger entry, mirroring the CLI `sessionServiceUsage` response. */
+export interface ServiceRecord {
+  id: string
+  kind: string
+  providerID: string
+  modelID: string
+  variant?: string
+  steps: number
+  attempts: number
+  cost: number
+  tokens: { input: number; output: number; reasoning: number; cache: { read: number; write: number } }
+  status: "completed" | "error"
+  time: { created: number; completed?: number }
 }
 
 export interface Run {
@@ -243,6 +267,53 @@ function patchStage(part: PatchPart): Stage {
     status: "completed",
     detail: clip((part.files ?? []).join("\n"), DETAIL_LIMIT) || undefined,
   }
+}
+
+/** Build the timeline stage for one service-call ledger entry. */
+export function serviceStage(record: ServiceRecord): Stage {
+  return {
+    id: `service-${record.id}`,
+    kind: "service",
+    icon: "wand-sparkles",
+    title: record.kind,
+    subtitle: `${record.providerID}/${record.modelID}`,
+    status: record.status === "error" ? "error" : "completed",
+    duration: record.time.completed == null ? undefined : Math.max(0, record.time.completed - record.time.created),
+    // Raw recorded counters, matching stepStage semantics; cache/reasoning
+    // live in the detail dialog, not folded into the timeline totals.
+    tokens: { input: record.tokens.input, output: record.tokens.output },
+    cost: record.cost,
+    model: {
+      providerID: record.providerID,
+      modelID: record.modelID,
+      ...(record.variant ? { variant: record.variant } : {}),
+    },
+  }
+}
+
+/**
+ * Attach service-call stages to the run they most likely belong to: the last
+ * run that started at or before the call. Calls before the first run land on
+ * the first run. Pure; runs are mutated in place and returned.
+ */
+export function attachServices(runs: Run[], records: ServiceRecord[]): Run[] {
+  const first = runs.at(0)
+  if (!first) return runs
+  for (const record of records) {
+    const stage = serviceStage(record)
+    let target = first
+    for (const run of runs) {
+      if (run.time <= record.time.created) target = run
+    }
+    target.stages.push(stage)
+  }
+  return runs
+}
+
+/** Stages to render for a run given the service-visibility toggle. */
+export function visibleStages(run: Run, services: boolean): Stage[] {
+  if (services) return run.stages
+  return run.stages.filter((stage) => stage.kind !== "service")
 }
 
 function stage(part: Part): Stage | undefined {

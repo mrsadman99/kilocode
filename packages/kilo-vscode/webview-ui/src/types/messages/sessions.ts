@@ -1,7 +1,9 @@
-import type { KilocodeSessionModelUsageResponse } from "@kilocode/sdk/v2"
+import type { KilocodeSessionModelUsageResponse, KilocodeSessionServiceUsageResponse } from "@kilocode/sdk/v2"
 import type { Part, TokenUsage } from "./parts"
 
 export type SessionModelUsage = KilocodeSessionModelUsageResponse
+
+export type SessionServiceUsage = KilocodeSessionServiceUsageResponse
 
 export type SessionCloseReason = "completed" | "error" | "interrupted" | "superseded"
 

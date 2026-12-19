@@ -342,6 +342,7 @@ export const layer = Layer.effect(
           tools: {},
           model: mdl,
           sessionID: KiloSessionPrompt.titleID(input.session.id), // kilocode_change - isolate title requests from the agent task
+          service: { kind: "title", parentSessionID: input.session.id }, // kilocode_change - attribute title usage to the parent session
           retries: 2,
           messages: built.messages,
         })

@@ -62,8 +62,8 @@ describe("areas", () => {
 
 describe("component", () => {
   test("maps the issue form answer", () => {
-    expect(component("### Description\n\nhi\n\n### Component\n\nJetBrains plugin\n\n### Other\n\nx")).toBe(
-      "area:jetbrains",
+    expect(component("### Description\n\nhi\n\n### Component\n\nVS Code extension\n\n### Other\n\nx")).toBe(
+      "area:vscode",
     )
   })
 
@@ -353,7 +353,7 @@ describe("mention", () => {
   test("finds product names, ignoring case", () => {
     expect(mention("Deleting a chat has no confirmation (Kilo Desktop)")).toEqual(["area:desktop"])
     expect(mention("kilo desktop will not start")).toEqual(["area:desktop"])
-    expect(mention("JetBrains plugin and Agent Manager")).toEqual(["area:agent-manager", "area:jetbrains"])
+    expect(mention("Kilo Desktop and Agent Manager")).toEqual(["area:desktop", "area:agent-manager"])
   })
 
   test("ignores other titles", () => {

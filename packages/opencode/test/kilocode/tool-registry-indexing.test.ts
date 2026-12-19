@@ -224,7 +224,7 @@ describe("kilocode tool registry indexing", () => {
     ),
   )
 
-  for (const client of ["cli", "vscode", "jetbrains"]) {
+  for (const client of ["cli", "vscode"]) {
     it.live(`omits interactive_terminal from ${client} tool definitions`, () =>
       Effect.acquireUseRelease(
         Effect.sync(() => {
@@ -505,7 +505,7 @@ describe("kilocode tool registry indexing", () => {
         "notify_user",
         "send_file",
       ])
-      for (const client of ["cli", "vscode", "jetbrains", "desktop", "run", "acp"]) {
+      for (const client of ["cli", "vscode", "desktop", "run", "acp"]) {
         process.env["KILO_CLIENT"] = client
         for (const enabled of [false, true]) {
           const ids = KiloToolRegistry.extra(

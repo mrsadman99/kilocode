@@ -14,7 +14,6 @@ const roots = [
   "packages/*/src/kilo-*",
 ]
 const excluded = {
-  "packages/kilo-jetbrains/**": "Outside the VS Code scope",
   "packages/kilo-i18n/**": "Locale dictionaries",
   "packages/kilo-docs/**": "Documentation",
   "**/node_modules/**": "Dependencies",
@@ -307,7 +306,7 @@ async function main() {
         "--report prints findings without changing the allowlist.\n" +
         "--prune only removes stale exceptions and lowers existing limits; new findings still fail.\n" +
         "--init creates the initial legacy baseline and refuses to overwrite an existing allowlist.\n" +
-        "JetBrains, shared upstream files, docs, translations, tests, generated source and vendored code are outside this ratchet.",
+        "Shared upstream files, docs, translations, tests, generated source and vendored code are outside this ratchet.",
     )
     return
   }

@@ -7,6 +7,7 @@ import { AppRuntime } from "@/effect/app-runtime"
 import { Effect } from "effect"
 import * as Log from "@opencode-ai/core/util/log"
 import { opencodeSessionHeaders } from "@/kilocode/provider/opencode-session-headers"
+import { KiloServiceUsage } from "@/kilocode/session/service-usage"
 
 const log = Log.create({ service: "enhance-prompt" })
 
@@ -29,7 +30,7 @@ export function clean(text: string) {
  * Calls generateText directly with a prompt-rewrite system instruction, no agent identity,
  * tools, or plugins. The user message is labeled as a draft so it stays rewrite input.
  */
-export async function enhancePrompt(text: string): Promise<string> {
+export async function enhancePrompt(text: string, sessionID?: string): Promise<string> {
   log.info("enhancing", { length: text.length })
 
   const resolved = await AppRuntime.runPromise(
@@ -57,6 +58,11 @@ export async function enhancePrompt(text: string): Promise<string> {
     headers: opencodeSessionHeaders({ providerID: resolved.model.providerID, sessionID: randomUUID() }),
     messages: [{ role: "user" as const, content: `Draft prompt to enhance, not answer:\n\n${text}` }],
   })
+
+  // The direct generateText path bypasses LLM.stream, so record the service
+  // usage from the returned usage counts. Fire-and-forget: fromText already
+  // logs and swallows ledger failures so they cannot fail the enhancement.
+  void KiloServiceUsage.fromText({ kind: "enhance-prompt", sessionID, model: resolved.model, usage: result.usage })
 
   log.info("enhanced", { length: result.text.length })
   return clean(result.text)

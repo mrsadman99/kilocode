@@ -1,5 +1,5 @@
 import * as vscode from "vscode"
-import { buildRuns } from "./prompt-timeline/runs"
+import { attachServices, buildRuns, type ServiceRecord } from "./prompt-timeline/runs"
 import { buildWebviewHtml } from "./utils"
 import type { KiloConnectionService } from "./services/cli-backend"
 
@@ -119,10 +119,27 @@ export class PromptTimelineProvider implements vscode.Disposable {
     void panel.webview.postMessage({ type: "promptTimeline.loading", sessionID, loading: true })
     void this.connection
       .getClientAsync(directory)
-      .then((client) => client.session.messages({ sessionID, directory, limit: 0 }, { throwOnError: true }))
-      .then(({ data }) => {
+      .then((client) =>
+        Promise.all([
+          client.session.messages({ sessionID, directory, limit: 0 }, { throwOnError: true }),
+          // Service usage is supplementary: an old backend without the route
+          // must not blank the whole timeline.
+          client.kilocode
+            .sessionServiceUsage({ sessionID, directory }, { throwOnError: true })
+            .then((response) => response.data.entries as ServiceRecord[])
+            .catch((err: unknown) => {
+              console.warn("[Kilo New] PromptTimelineProvider: Failed to load service usage:", err)
+              return [] as ServiceRecord[]
+            }),
+        ]),
+      )
+      .then(([messages, services]) => {
         if (this.current?.sessionID !== sessionID) return
-        void panel.webview.postMessage({ type: "promptTimeline.runs", sessionID, runs: buildRuns(data) })
+        void panel.webview.postMessage({
+          type: "promptTimeline.runs",
+          sessionID,
+          runs: attachServices(buildRuns(messages.data), services),
+        })
       })
       .catch((err: unknown) => {
         console.error("[Kilo New] PromptTimelineProvider: Failed to load messages:", err)

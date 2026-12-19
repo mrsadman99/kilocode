@@ -16567,6 +16567,7 @@ export type CommitMessageGenerateData = {
     selectedFiles?: Array<string>
     previousMessage?: string
     language?: string
+    sessionID?: string
   }
   path?: never
   query?: {
@@ -17001,6 +17002,7 @@ export type EnhancePromptEnhanceData = {
      * The user's draft prompt to enhance
      */
     text: string
+    sessionID?: string
   }
   path?: never
   query?: {
@@ -18515,6 +18517,77 @@ export type KilocodeSessionModelUsageResponses = {
 
 export type KilocodeSessionModelUsageResponse =
   KilocodeSessionModelUsageResponses[keyof KilocodeSessionModelUsageResponses]
+
+export type KilocodeSessionServiceUsageData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/session/{sessionID}/service-usage"
+}
+
+export type KilocodeSessionServiceUsageErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+}
+
+export type KilocodeSessionServiceUsageError =
+  KilocodeSessionServiceUsageErrors[keyof KilocodeSessionServiceUsageErrors]
+
+export type KilocodeSessionServiceUsageResponses = {
+  /**
+   * Service-call usage ledger for a session
+   */
+  200: {
+    entries: Array<{
+      id: string
+      sessionID: string
+      kind: string
+      providerID: string
+      modelID: string
+      variant?: string
+      steps: number
+      attempts: number
+      cost: number
+      tokens: {
+        input: number
+        output: number
+        reasoning: number
+        cache: {
+          read: number
+          write: number
+        }
+      }
+      status: "completed" | "error"
+      time: {
+        created: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+        completed?: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+      }
+    }>
+    totals: {
+      calls: number
+      cost: number
+      tokens: {
+        input: number
+        output: number
+        reasoning: number
+        cache: {
+          read: number
+          write: number
+        }
+      }
+    }
+  }
+}
+
+export type KilocodeSessionServiceUsageResponse =
+  KilocodeSessionServiceUsageResponses[keyof KilocodeSessionServiceUsageResponses]
 
 export type KilocodeBackgroundJobsData = {
   body?: never

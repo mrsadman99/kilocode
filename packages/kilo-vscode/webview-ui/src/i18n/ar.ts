@@ -797,6 +797,7 @@ export const dict = {
   "session.outcome.error": "فشل الدور",
   "session.outcome.finish": "سبب الإنهاء: {{reason}}",
   "session.goal.label": "الهدف",
+  "session.goal.openWindow": "فتح في نافذة VS Code جديدة",
   "prompt.goal.set": "تحديد الهدف",
   "prompt.goal.start": "بدء الهدف",
   "session.goal.active": "نشط",

@@ -18,7 +18,6 @@ Different search surfaces cover different content and scopes:
 | Method | Searches | Scope |
 |---|---|---|
 | [VS Code History](#search-session-history-in-vs-code) | Session titles | Sessions loaded in the selected Local, Cloud, or Worktree history view |
-| [JetBrains History](#search-session-history-in-jetbrains) | Session titles | Sessions loaded in the selected Local or Cloud history view |
 | [CLI Past chats](#reference-a-past-chat-in-the-cli-tui) | Session titles | Current workspace |
 | [`kilo session list --search`](#filter-session-titles) | Session titles | Current workspace, or every local workspace with `--all` |
 | [Ask Kilo to recall past chats](#ask-kilo-to-search-past-chats) | Titles and high-signal chat content | Current workspace and related Git worktrees |
@@ -61,21 +60,6 @@ Kilo loads older messages while the search is active so the search covers the fu
 ### Add a past chat to the current session
 
 Type `@` in the chat input, select **Past chats**, and search by session title or worktree name. Selecting a result adds that past chat's content as context when you send the message from your current session. It does not switch or reopen sessions. Past chats includes sessions in the current workspace and related Git worktrees, including Agent Manager worktrees.
-
-{% /tab %}
-{% tab label="JetBrains" %}
-
-### Search session history in JetBrains
-
-1. Open the Kilo Code tool window.
-2. Select **History** in the tool window toolbar.
-3. Select **Local** or **Cloud**.
-4. Enter part of a session title in **Search sessions**.
-5. Select a result to reopen it.
-
-You can rename or delete local sessions. In Cloud history, enable **Only this repository** to narrow the list.
-
-The JetBrains History search matches session titles, not chat content.
 
 {% /tab %}
 {% tab label="CLI TUI" %}

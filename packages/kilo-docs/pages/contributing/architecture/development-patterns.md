@@ -25,9 +25,8 @@ Prefer Kilo-owned seams over broad changes to shared OpenCode files. Follow neig
 | Additive Kilo CLI behavior | `packages/opencode/src/kilocode/` | Keeps Kilo-only behavior out of upstream-owned files |
 | Kilo CLI test for additive behavior | `packages/opencode/test/kilocode/` | Avoids shared tests that encode only Kilo behavior |
 | Required shared OpenCode edit | Small import, route, or injection seam in shared file plus `kilocode_change` marker | Keeps upstream diff narrow and merge review obvious |
-| VS Code, JetBrains, docs, indexing, UI, gateway, or telemetry change | Existing Kilo-owned package | These packages are Kilo-owned; do not add `kilocode_change` markers |
+| VS Code, docs, indexing, UI, gateway, or telemetry change | Existing Kilo-owned package | These packages are Kilo-owned; do not add `kilocode_change` markers |
 | CLI server endpoint change | Effect `HttpApi` route plus handler; then run root SDK generator | Keeps server contract and generated JavaScript SDK aligned |
-| JetBrains API contract change | Shared CLI OpenAPI change; let Gradle regenerate build-local Kotlin client | Kotlin client is generated during JetBrains build |
 | Kilo-only config-key change | Update CLI Effect Schema and cloud JSON Schema overlay | Runtime acceptance and editor validation are separate cross-repository paths |
 | Docs page move or removal | Update nav and add permanent redirect | Preserves external links and bookmarks |
 
@@ -39,7 +38,7 @@ Kilo CLI forks upstream OpenCode. Prefer Kilo-owned directories and packages for
 |---|---|
 | `packages/opencode/src/kilocode/` | Broad edits to shared `packages/opencode/src/` files |
 | `packages/opencode/test/kilocode/` | Shared tests that encode only Kilo behavior |
-| `packages/kilo-vscode/`, `packages/kilo-jetbrains/`, `packages/kilo-docs/`, `packages/kilo-indexing/` | Moving Kilo-only behavior into upstream-owned modules |
+| `packages/kilo-vscode/`, `packages/kilo-docs/`, `packages/kilo-indexing/` | Moving Kilo-only behavior into upstream-owned modules |
 | Narrow import or route seams in shared files | Refactors that enlarge upstream merge conflicts |
 
 ## Shared OpenCode files
@@ -64,7 +63,7 @@ Marker exemptions apply to paths already owned by Kilo, including paths whose na
 
 ## CLI server API
 
-CLI server uses Effect `HttpApi` and publishes OpenAPI-compatible HTTP + SSE surfaces consumed by JavaScript SDK and JetBrains build-local Kotlin client.
+CLI server uses Effect `HttpApi` and publishes OpenAPI-compatible HTTP + SSE surfaces consumed by the JavaScript SDK.
 
 | Rule | Reason |
 |---|---|
@@ -83,7 +82,6 @@ CLI server uses Effect `HttpApi` and publishes OpenAPI-compatible HTTP + SSE sur
 | Add or change CLI server endpoint | Run root `./script/generate.ts` after route and handler edits |
 | JavaScript SDK generated files under `packages/sdk/js/src/v2/gen/` | Do not edit by hand |
 | JavaScript SDK wrapper behavior | Edit handwritten `packages/sdk/js/src/v2/client.ts` |
-| JetBrains generated Kotlin client | Let Gradle regenerate build-local client from normalized OpenAPI |
 
 ## CLI config schema
 
@@ -144,8 +142,7 @@ Reuse tool helpers, permission gates, and telemetry conventions before adding ab
 | Task orchestration | Turborepo |
 | CLI executable | Bun compile build in `packages/opencode/script/build.ts` |
 | VS Code extension and webviews | esbuild |
-| JetBrains plugin | Gradle, Kotlin JVM toolchain 21, build-local OpenAPI generation |
-| Type checking | `tsgo` through `bun turbo typecheck`; Gradle compile checks for JetBrains |
+| Type checking | `tsgo` through `bun turbo typecheck` |
 | Tests | Package-level Bun test, Vitest, or Gradle test depending on package |
 | Docs | Next.js, Markdoc, Mermaid, and custom Markdoc components |
 
@@ -171,7 +168,6 @@ Paths below are relative to [`Kilo-Org/kilocode`](https://github.com/Kilo-Org/ki
 | Public OpenAPI normalization | `packages/opencode/src/server/routes/instance/httpapi/public.ts` |
 | Kilo route seam | `packages/opencode/src/kilocode/server/httpapi/` |
 | JavaScript SDK generation | `packages/sdk/js/script/build.ts`{% linebreak /%}`script/generate.ts` |
-| JetBrains client generation | `packages/kilo-jetbrains/backend/build.gradle.kts` |
 | Upstream merge automation | `script/upstream/` |
 
 ## Upstream merge workflow

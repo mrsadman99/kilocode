@@ -774,6 +774,7 @@ export const dict = {
   "session.outcome.error": "Tura nie powiodła się",
   "session.outcome.finish": "Powód zakończenia: {{reason}}",
   "session.goal.label": "Cel",
+  "session.goal.openWindow": "Otwórz w nowym oknie VS Code",
   "prompt.goal.set": "Ustaw cel",
   "prompt.goal.start": "Rozpocznij cel",
   "session.goal.active": "Aktywny",

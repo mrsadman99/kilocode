@@ -12,6 +12,9 @@ const root = "/enhance-prompt"
 
 export const EnhancePromptPayload = Schema.Struct({
   text: Schema.String.check(Schema.isMinLength(1)).annotate({ description: "The user's draft prompt to enhance" }),
+  sessionID: Schema.optional(Schema.String).annotate({
+    description: "Session that triggered the enhancement — service usage is attributed to it when present.",
+  }),
 })
 
 const EnhancePromptResponse = Schema.Struct({

@@ -44,7 +44,7 @@ The `kilo console` command and the browser interface described on this page are 
 | Explicit API server | `kilo serve` | Starts HTTP + SSE server for external local clients |
 | Local daemon | `kilo daemon start` | Starts detached `kilo serve` child for reuse |
 | Browser console | `kilo console` | Starts or reuses local daemon and opens daemon-served `/console` UI |
-| Editor-spawned server | VS Code or JetBrains client | Starts bundled `kilo serve --port 0` child owned by editor client, not local daemon manager |
+| Editor-spawned server | VS Code client | Starts bundled `kilo serve --port 0` child owned by editor client, not local daemon manager |
 
 ```mermaid
 flowchart LR
@@ -55,7 +55,7 @@ flowchart LR
   rpc["RPC-backed fetch and global events"]
   embedded["Embedded Server.Default().app.fetch"]
   serve["Explicit kilo serve"]
-  editors["VS Code or JetBrains"]
+  editors["VS Code"]
   editorServer["Editor-owned kilo serve --port 0"]
   runtime["Kilo CLI runtime"]
 
@@ -101,7 +101,7 @@ flowchart LR
 | Select state | `InstanceStore` normalizes directory and selects directory-keyed local runtime instance | Sessions for alternate directories keep isolated runtime state |
 | Return events | Server publishes event with directory metadata through shared `/global/event` SSE stream | Editor client routes event to matching directory and session view |
 
-This distinction matters for Agent Manager worktrees and JetBrains workspace caches. Directory-keyed state stays isolated. Process-wide event stream and server-owned service state remain shared; snapshot slow-track guard is one example. Authentication, provider routing, SSE, and snapshots appear in later sections.
+This distinction matters for Agent Manager worktrees. Directory-keyed state stays isolated. Process-wide event stream and server-owned service state remain shared; snapshot slow-track guard is one example. Authentication, provider routing, SSE, and snapshots appear in later sections.
 
 ## Authentication boundaries
 
@@ -243,7 +243,6 @@ CLI server contract flows through generated and handwritten layers:
 4. `packages/sdk/js/script/build.ts` generates TypeScript v2 client from CLI OpenAPI.
 5. `packages/sdk/js/src/v2/client.ts` adds `createKiloClient()` wrapper for directory and workspace routing, Electron and Node fetch compatibility, and clearer empty-response errors.
 6. Root `./script/generate.ts` runs SDK generation, emits tracked OpenAPI artifact, updates CLI docs, and formats outputs.
-7. JetBrains Gradle build generates build-local OpenAPI, normalizes it, and generates Kotlin OkHttp client.
 
 Regenerate checked-in JavaScript SDK output after server endpoint changes. Do not hand-edit generated client files.
 
@@ -279,7 +278,7 @@ Runtime config loading is separate from editor-facing JSON Schema publication. C
 | `/event` | One local runtime instance bus | Direct event payloads until instance disposal |
 | `/global/event` | Process-wide multiplexed bus | Wrapper with payload and available directory, project, and workspace metadata |
 
-Both streams send initial `server.connected` event and heartbeat every 10 seconds. VS Code and JetBrains consume `/global/event` so one server connection can route events for multiple directories.
+Both streams send initial `server.connected` event and heartbeat every 10 seconds. VS Code consumes `/global/event` so one server connection can route events for multiple directories.
 
 ## Kilo Console
 
@@ -333,6 +332,5 @@ Paths below are relative to [`Kilo-Org/kilocode`](https://github.com/Kilo-Org/ki
 
 - [Architecture Overview](/docs/contributing/architecture) - local and hosted execution map
 - [VS Code Extension](/docs/contributing/architecture/vscode-extension) - extension-host ownership, Agent Manager, and webview bridge
-- [JetBrains Plugin](/docs/contributing/architecture/jetbrains-plugin) - split-mode client, bundled server lifecycle, and workspace cache
 - [Development Patterns](/docs/contributing/architecture/development-patterns) - API generation, code-ownership seams, and fork-maintenance rules
 - [CLI Config Schema](/docs/contributing/architecture/config-schema) - editor validation contract for CLI config keys

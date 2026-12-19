@@ -22,24 +22,9 @@ function editDefault(client: string) {
 }
 
 describe("client-keyed agent permission defaults", () => {
-  test("jetbrains asks before edits by default", () => {
-    expect(editDefault("jetbrains")?.action).toBe("ask")
-  })
-
   test("vscode and cli do not add an edit default", () => {
     expect(editDefault("vscode")).toBeUndefined()
     expect(editDefault("cli")).toBeUndefined()
   })
 
-  test("user edit permission overrides the jetbrains default", () => {
-    withClient("jetbrains", () => {
-      const defaults = KiloAgent.prepare({}, flags).defaultsPatch
-
-      const allowEdit = Permission.merge(defaults, Permission.fromConfig({ edit: "allow" }))
-      expect(Permission.evaluate("edit", "src/x.ts", allowEdit).action).toBe("allow")
-
-      const allowAll = Permission.merge(defaults, Permission.fromConfig({ "*": "allow" }))
-      expect(Permission.evaluate("edit", "src/x.ts", allowAll).action).toBe("allow")
-    })
-  })
 })

@@ -39,6 +39,8 @@ import { KiloCustomRouter } from "@/kilocode/auto-routing/router"
 import { openaiMessages, openaiTools } from "@/kilocode/auto-routing/messages"
 import { organization, token } from "@/kilocode/provider/catalog"
 import { KiloRoutedModel } from "@/kilocode/session/routed-model"
+import { KiloLLMUsage } from "@/kilocode/session/llm-usage"
+import { KiloServiceUsage } from "@/kilocode/session/service-usage"
 import { Identity } from "@kilocode/kilo-telemetry"
 // kilocode_change end
 import { EffectBridge } from "@/effect/bridge"
@@ -66,6 +68,7 @@ export type StreamInput = {
   toolChoice?: "auto" | "required" | "none"
   preflight?: boolean // kilocode_change - enable proactive threshold compaction for normal session turns
   reportedContextTokens?: number // kilocode_change - provider-reported context size from the last finished turn, source of truth for the output cap
+  service?: { kind: string; parentSessionID?: string } // kilocode_change - tags a service call so its usage is attributed to the parent session ledger
 }
 
 export type StreamRequest = StreamInput & {
@@ -497,7 +500,7 @@ const live: Layer.Layer<
       // kilocode_change end
     })
 
-    const stream: Interface["stream"] = (input) =>
+    const raw: Interface["stream"] = (input) => // kilocode_change - renamed from `stream`; wrapped below for the service usage ledger
       Stream.scoped(
         Stream.unwrap(
           Effect.gen(function* () {
@@ -526,7 +529,20 @@ const live: Layer.Layer<
 
             const result = yield* run({ ...request, abort: ctrl.signal }) // kilocode_change - ADR 0005 dispatch the routed model
 
-            if (result.type === "native") return mark(result.stream) // kilocode_change - ADR 0005 stamp the routed model
+            // kilocode_change start - per-request completion log with tokens and cost, applied to both runtimes
+            const item = yield* provider.getProvider(request.model.providerID)
+            const observe = (events: Stream.Stream<LLMEvent, unknown>) =>
+              KiloLLMUsage.observe({
+                events,
+                sessionID: request.sessionID,
+                model: request.model,
+                provider: item,
+                agent: request.agent,
+                small: request.small,
+              })
+            // kilocode_change end
+
+            if (result.type === "native") return observe(mark(result.stream)) // kilocode_change - ADR 0005 stamp the routed model
 
             // Adapter seam: both runtimes expose the same LLMEvent stream. Native
             // already returns one; AI SDK streams are converted here.
@@ -543,10 +559,15 @@ const live: Layer.Layer<
               // kilocode_change end
               Stream.flatMap((events) => Stream.fromIterable(events)),
               Stream.map(stamp), // kilocode_change - ADR 0005 stamp the routed model
+              observe, // kilocode_change - per-request completion log with tokens and cost
             )
           }),
         ),
       )
+
+    // kilocode_change start - attribute tagged service streams to the parent session usage ledger
+    const stream: Interface["stream"] = (input) => KiloServiceUsage.observe(raw(input), input)
+    // kilocode_change end
 
     return Service.of({ stream })
   }),

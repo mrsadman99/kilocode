@@ -99,4 +99,4 @@ skills:
 
 4. Run the marketplace's validation and generation commands, then submit the MCP entry and generated catalog. The generator checks the skill IDs and adds their archive URLs to the catalog. The existing `requirements.skills` field does not install companion skills.
 
-Users need a Kilo CLI version with companion-skill support. The VS Code extension uses its bundled CLI; the JetBrains plugin uses its pinned CLI. Publish bundles only after the relevant client release includes that support. Older clients can ignore the companion list and install only the MCP configuration.
+Users need a Kilo CLI version with companion-skill support. The VS Code extension uses its bundled CLI. Publish bundles only after the relevant client release includes that support. Older clients can ignore the companion list and install only the MCP configuration.

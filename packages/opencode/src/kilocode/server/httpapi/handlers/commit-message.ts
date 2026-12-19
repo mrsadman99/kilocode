@@ -22,6 +22,7 @@ export const commitMessageHandlers = HttpApiBuilder.group(InstanceHttpApi, "comm
           previousMessage: ctx.payload.previousMessage,
           prompt,
           language: ctx.payload.language,
+          sessionID: ctx.payload.sessionID,
         }),
       ).pipe(
         Effect.catchDefect((defect) => {

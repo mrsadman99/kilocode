@@ -47,6 +47,7 @@ export const projectCopyHandlers = HttpApiBuilder.group(InstanceHttpApi, "projec
           tools: {},
           model,
           sessionID,
+          service: { kind: "project-copy" }, // kilocode_change - service-call marker (no parent session: name generation is project-scoped)
           retries: 2,
           messages: [{ role: "user", content: `Generate a short 2-3 word name that describes this task:\n${text}` }],
         })

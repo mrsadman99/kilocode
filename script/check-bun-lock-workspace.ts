@@ -7,7 +7,7 @@
  *
  * `bun install --frozen-lockfile` validates external dependency resolution but
  * does not check the `version` field of workspace entries, so a stale lockfile
- * (e.g. a JetBrains pin bump that forgot to re-run install) passes CI silently.
+ * (e.g. a version bump that forgot to re-run install) passes CI silently.
  * This regenerates the lockfile in place and diffs it against the committed one,
  * making drift explicit.
  *

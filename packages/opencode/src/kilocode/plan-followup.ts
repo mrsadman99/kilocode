@@ -105,6 +105,7 @@ export function formatTodos(todos: Todo.Info[]): string {
 }
 
 export async function generateHandover(input: {
+  sessionID?: SessionID
   messages: MessageV2.WithParts[]
   model: MessageV2.User["model"]
   abort?: AbortSignal
@@ -144,6 +145,7 @@ export async function generateHandover(input: {
         tools: {},
         model,
         small: true,
+        service: { kind: "plan-followup", parentSessionID: input.sessionID },
         messages: [
           ...(await MessageV2.toModelMessages(input.messages, model)),
           {
@@ -318,7 +320,7 @@ export namespace PlanFollowup {
           // main prompt input below the dock already routes typed text as a question
           // reply, so "Type your own answer" would be redundant (originally hidden in
           // 65566af7f8, flipped back during the v1.4.4 upstream merge).
-          custom: Flag.KILO_CLIENT === "cli" || Flag.KILO_CLIENT === "jetbrains",
+          custom: Flag.KILO_CLIENT === "cli",
           options: [
             {
               label: ANSWER_NEW_SESSION,
@@ -461,6 +463,7 @@ export namespace PlanFollowup {
           }
 
           const handover = await generateHandover({
+            sessionID: input.sessionID,
             messages: input.messages,
             model: input.model,
             abort: input.abort ? AbortSignal.any([input.abort, ctl.signal]) : ctl.signal,

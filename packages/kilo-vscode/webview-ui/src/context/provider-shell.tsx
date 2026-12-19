@@ -4,12 +4,15 @@ import { RichProvider } from "./rich-provider"
 import { Session } from "./provider-session"
 import { MemoryProvider } from "./memory"
 import { FeedbackProvider } from "./feedback"
+import { ServiceUsageProvider } from "./service-usage"
 
 const Root: ParentComponent = (props) => <Base content={RichProvider}>{props.children}</Base>
 
 const Chat: ParentComponent = (props) => (
   <MemoryProvider>
-    <FeedbackProvider>{props.children}</FeedbackProvider>
+    <FeedbackProvider>
+      <ServiceUsageProvider>{props.children}</ServiceUsageProvider>
+    </FeedbackProvider>
   </MemoryProvider>
 )
 

@@ -5,6 +5,7 @@ import { ModelV2 } from "@opencode-ai/core/model"
 import { ProjectV2 } from "@opencode-ai/core/project"
 import { Database } from "@opencode-ai/core/database/database"
 import { SessionID } from "@/session/schema"
+import { KiloServiceUsage } from "@/kilocode/session/service-usage"
 import { sql } from "drizzle-orm"
 
 export namespace ModelUsage {
@@ -50,7 +51,7 @@ export namespace ModelUsage {
     parentID: SessionID | null
   }
 
-  type Row = {
+  export type Row = {
     providerID: ProviderV2.ID
     modelID: ModelV2.ID
     steps: number
@@ -61,6 +62,40 @@ export namespace ModelUsage {
     reasoning: number
     read: number
     write: number
+  }
+
+  /**
+   * Fold extra per-model rows (e.g. service-call ledger rows) into the
+   * step-finish rows, keeping the SQL ordering: cost DESC, providerID, modelID.
+   */
+  export function merge(base: Row[], extra: Row[]): Row[] {
+    const rows = [...base]
+    const index = new Map<string, Row>()
+    for (const row of rows) index.set(`${row.providerID}\u0000${row.modelID}`, row)
+    for (const row of extra) {
+      const key = `${row.providerID}\u0000${row.modelID}`
+      const found = index.get(key)
+      if (found) {
+        found.steps += row.steps
+        found.cost += row.cost
+        found.scoped += row.scoped
+        found.input += row.input
+        found.output += row.output
+        found.reasoning += row.reasoning
+        found.read += row.read
+        found.write += row.write
+        continue
+      }
+      const added = { ...row }
+      rows.push(added)
+      index.set(key, added)
+    }
+    return rows.sort(
+      (a, b) =>
+        b.cost - a.cost ||
+        (a.providerID === b.providerID ? 0 : a.providerID < b.providerID ? -1 : 1) ||
+        (a.modelID === b.modelID ? 0 : a.modelID < b.modelID ? -1 : 1),
+    )
   }
 
   // Scope aggregation to the already-resolved family session IDs via an IN list.
@@ -170,7 +205,11 @@ export namespace ModelUsage {
       .pipe(Effect.orDie)
     const sessionIDs = family.map((item) => item.id)
     const subtree = family.filter((item) => item.scoped).map((item) => item.id)
-    const rows = sessionIDs.length === 0 ? [] : yield* db.all<Row>(usageSql(sessionIDs, subtree)).pipe(Effect.orDie)
+    const steps = sessionIDs.length === 0 ? [] : yield* db.all<Row>(usageSql(sessionIDs, subtree)).pipe(Effect.orDie)
+    // Service calls (title, branch name, …) never write step-finish parts, so
+    // their ledger rows are folded in here to keep the header counters whole.
+    const service = yield* KiloServiceUsage.modelRows({ sessions: sessionIDs, subtree })
+    const rows = merge(steps, service)
     const totals = empty()
     const models = rows.map((row): Model => {
       totals.steps += row.steps

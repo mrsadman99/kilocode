@@ -75,6 +75,7 @@ import { handleSessionSearch } from "./kilo-provider/session-search"
 import { handleFilePicker } from "./kilo-provider/file-picker"
 import { watchFontSizeConfig } from "./kilo-provider/font-size"
 import { watchPromptTimeline } from "./prompt-timeline/message"
+import { watchServiceUsage } from "./kilo-provider/service-usage"
 import { getTerminalContents } from "./services/terminal/context"
 import { disposeGitChangesTarget } from "./kilo-provider/git-changes-target"
 import { interceptMessage } from "./kilo-provider/git-changes-request"
@@ -1778,7 +1779,7 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
             break
           }
           void sdkClient.enhancePrompt
-            .enhance({ text: message.text }, { throwOnError: true })
+            .enhance(this.enhancePayload(message), { throwOnError: true })
             .then(({ data }) => {
               this.postMessage({ type: "enhancePromptResult", text: data.text, requestId: message.requestId })
             })
@@ -1809,8 +1810,13 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
   private setupMessages(webview: vscode.Webview): void {
     this.setupWebviewMessageHandler(webview)
     const timeline = watchPromptTimeline(webview, (id) => this.openPromptTimeline(id))
+    const services = watchServiceUsage(webview, {
+      connection: this.connectionService,
+      directory: (sessionID) => this.getWorkspaceDirectory(sessionID),
+      post: (message) => this.postMessage(message),
+    })
     const main = this.webviewMessageDisposable
-    this.webviewMessageDisposable = main ? vscode.Disposable.from(main, timeline) : timeline
+    this.webviewMessageDisposable = main ? vscode.Disposable.from(main, timeline, services) : timeline
   }
 
   private async sendWebviewMessage(message: SendWebviewMessage): Promise<void> {
@@ -2401,6 +2407,11 @@ export class KiloProvider implements vscode.WebviewViewProvider, TelemetryProper
         }
       })
       .catch((error: unknown) => console.error("[Kilo New] KiloProvider: Failed to fetch session statuses:", error))
+  }
+
+  /** Keep the enhance-prompt attribution fallback out of the message switch (complexity budget). */
+  private enhancePayload(message: { text: string; sessionID?: string }) {
+    return { text: message.text, sessionID: message.sessionID ?? this.contextSessionID }
   }
 
   private fetchAndSendSessionModelUsage(sessionID: string, requestID: string): Promise<void> {

@@ -767,6 +767,7 @@ export const dict = {
   "session.outcome.error": "نوبت با شکست مواجه شد.",
   "session.outcome.finish": "دلیل فنی پایان: {{reason}}",
   "session.goal.label": "هدف",
+  "session.goal.openWindow": "باز کردن در پنجرهٔ جدید VS Code",
   "prompt.goal.set": "تعیین هدف",
   "prompt.goal.start": "شروع هدف",
   "session.goal.active": "فعال",

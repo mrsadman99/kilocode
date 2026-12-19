@@ -13,6 +13,7 @@ import type {
   SessionCloseReason,
   SessionInfo,
   SessionModelUsage,
+  SessionServiceUsage,
   SessionUpdate,
 } from "./sessions"
 import type { AgentManagerSidebarTarget } from "./webview-messages"
@@ -299,6 +300,13 @@ export interface SessionModelUsageLoadedMessage {
 export interface SessionModelUsageChangedMessage {
   type: "sessionModelUsageChanged"
   sessionID: string
+}
+
+export interface SessionServiceUsageLoadedMessage {
+  type: "sessionServiceUsageLoaded"
+  sessionID: string
+  requestID: string
+  data?: SessionServiceUsage
 }
 
 export interface MessageCreatedMessage {
@@ -1882,6 +1890,7 @@ export type ExtensionMessage =
   | MessagesLoadedMessage
   | SessionModelUsageLoadedMessage
   | SessionModelUsageChangedMessage
+  | SessionServiceUsageLoadedMessage
   | ModelUsageLoadedMessage
   | MessageCreatedMessage
   | SessionsLoadedMessage

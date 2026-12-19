@@ -59,7 +59,6 @@ test("committed map is well formed", () => {
   assert.deepEqual(surfaceNames(map), [
     "cli",
     "vscode",
-    "jetbrains",
     "gateway",
     "web",
     "cloud-mobile",
@@ -86,7 +85,6 @@ test("every configured prefix resolves to exactly its own surface", () => {
 test("platform pages route to the matching extension surface", () => {
   assert.equal(surfaceForDoc("packages/kilo-docs/pages/code-with-ai/platforms/vscode/index.md", map), "vscode")
   assert.equal(surfaceForDoc("packages/kilo-docs/pages/code-with-ai/platforms/vscode/whats-new.md", map), "vscode")
-  assert.equal(surfaceForDoc("packages/kilo-docs/pages/code-with-ai/platforms/jetbrains.md", map), "jetbrains")
   assert.equal(surfaceForDoc("packages/kilo-docs/pages/code-with-ai/platforms/cli.md", map), "cli")
   assert.equal(surfaceForDoc("packages/kilo-docs/pages/code-with-ai/features/autocomplete.md", map), "cli")
   // Longest prefix wins: the specific platform prefix beats the broad cli one.
@@ -136,7 +134,6 @@ test("unmatched doc and source paths fall to other", () => {
   assert.equal(surfaceForDoc("packages/kilo-docs/LEARNINGS.md", map), OTHER)
   assert.equal(surfaceForDoc("packages/kilo-docs/pages/never-seen/new.md", map), OTHER)
   assert.equal(surfaceForDoc("packages/kilo-docs/pages/index.tsx", map), OTHER)
-  assert.equal(surfaceForDoc("docs/jetbrains-vscode-settings-parity.md", map), OTHER)
   assert.equal(surfaceForSource("packages/kilo-telemetry/src/index.ts", map), OTHER)
   assert.equal(surfaceForDoc("README.md", map), OTHER)
 

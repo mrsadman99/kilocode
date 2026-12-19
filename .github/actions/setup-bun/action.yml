@@ -99,7 +99,7 @@ runs:
 
     # kilocode_change start
     # A frozen install validates external deps but not workspace package `version`
-    # fields, so a stale workspace entry in bun.lock (e.g. a JetBrains pin bump that
+    # fields, so a stale workspace entry in bun.lock (e.g. a version bump that
     # forgot to re-run install) passes silently. Fail CI when the lockfile drifts
     # from the workspace, so version drift cannot land silently. # kilocode_change
     - name: Verify lockfile matches workspace

@@ -131,6 +131,12 @@ export interface RequestSessionModelUsageMessage {
   requestID: string
 }
 
+export interface RequestSessionServiceUsageMessage {
+  type: "requestSessionServiceUsage"
+  sessionID: string
+  requestID: string
+}
+
 export interface RequestCloudSessionsMessage {
   type: "requestCloudSessions"
   cursor?: string
@@ -202,6 +208,11 @@ export interface OpenContentRequest {
   type: "openContent"
   content: string
   language?: string
+}
+
+export interface OpenGoalWindowRequest {
+  type: "openGoalWindow"
+  content: string
 }
 
 export interface ValidateFilesRequest {
@@ -1331,6 +1342,8 @@ export interface EnhancePromptRequest {
   type: "enhancePrompt"
   text: string
   requestId: string
+  /** Session the draft belongs to — service usage is attributed to it. */
+  sessionID?: string
 }
 
 // Open the standalone changes viewer tab from the sidebar
@@ -1829,6 +1842,7 @@ export type WebviewMessage =
   | LoadMessagesRequest
   | LoadSessionsRequest
   | RequestSessionModelUsageMessage
+  | RequestSessionServiceUsageMessage
   | RequestCloudSessionsMessage
   | RequestGitRemoteUrlMessage
   | LoginRequest
@@ -2081,6 +2095,7 @@ export type WebviewMessage =
   | SetWorktreePinnedRequest
   | MoveSectionRequest
   | OpenContentRequest
+  | OpenGoalWindowRequest
   | AgentManagerTerminalCreateRequest
   | AgentManagerTerminalCloseRequest
   | AgentManagerTerminalStopRequest

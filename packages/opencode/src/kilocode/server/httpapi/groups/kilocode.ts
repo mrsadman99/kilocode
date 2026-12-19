@@ -23,6 +23,7 @@ import {
   Result as NotebookResult,
 } from "@/kilocode/notebook/protocol"
 import { ModelUsage } from "@/kilocode/session/model-usage"
+import { KiloServiceUsage } from "@/kilocode/session/service-usage"
 import { MessageID, SessionID } from "@/session/schema"
 import {
   ApiNotFoundError,
@@ -163,6 +164,7 @@ export const KilocodePaths = {
   agentManagerReply: `${root}/agent-manager/:requestID/reply`,
   agentManagerReject: `${root}/agent-manager/:requestID/reject`,
   sessionModelUsage: `/session/:sessionID/model-usage`,
+  sessionServiceUsage: `/session/:sessionID/service-usage`,
   resumeSession: `${root}/session/:sessionID/resume`,
   drainSession: `${root}/session/:sessionID/drain`,
   sessionBoard: `${root}/session/:sessionID/board`,
@@ -467,6 +469,18 @@ export const KilocodeApi = HttpApi.make("kilocode")
             identifier: "kilocode.sessionModelUsage",
             summary: "Get session model usage",
             description: "Get token usage and direct cost by model for the complete top-level session tree.",
+          }),
+        ),
+        HttpApiEndpoint.get("sessionServiceUsage", KilocodePaths.sessionServiceUsage, {
+          params: { sessionID: SessionID },
+          query: WorkspaceRoutingQuery,
+          success: described(KiloServiceUsage.Info, "Service-call usage ledger for a session"),
+        }).annotateMerge(
+          OpenApi.annotations({
+            identifier: "kilocode.sessionServiceUsage",
+            summary: "Get session service usage",
+            description:
+              "List the service LLM calls (title, branch name, commit message, enhance prompt, plan followup) attributed to a session, with per-call model, tokens, and cost.",
           }),
         ),
         HttpApiEndpoint.get("backgroundJobs", KilocodePaths.backgroundJobs, {

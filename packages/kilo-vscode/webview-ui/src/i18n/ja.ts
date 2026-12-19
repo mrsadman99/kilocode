@@ -811,6 +811,7 @@ export const dict = {
   "session.outcome.error": "ターンが失敗しました",
   "session.outcome.finish": "終了理由: {{reason}}",
   "session.goal.label": "目標",
+  "session.goal.openWindow": "新しい VS Code ウィンドウで開く",
   "prompt.goal.set": "目標を設定",
   "prompt.goal.start": "目標を開始",
   "session.goal.active": "実行中",

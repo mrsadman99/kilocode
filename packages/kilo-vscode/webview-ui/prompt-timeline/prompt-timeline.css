@@ -315,6 +315,23 @@
   white-space: nowrap;
 }
 
+[data-slot="pt-stage"][data-kind="service"] [data-slot="pt-stage-node"] {
+  color: var(--vscode-charts-yellow, #cca700);
+}
+
+[data-slot="pt-stage-variant"] {
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1px solid var(--border-weak-base, var(--vscode-panel-border));
+  color: var(--text-weak, var(--vscode-descriptionForeground));
+  font-size: var(--kilo-font-size-10, 10px);
+  white-space: nowrap;
+}
+
+[data-slot="pt-toolbar"] [data-active] {
+  color: var(--vscode-charts-yellow, #cca700);
+}
+
 [data-slot="pt-stage-toggle"] {
   display: inline-flex;
   align-items: center;
